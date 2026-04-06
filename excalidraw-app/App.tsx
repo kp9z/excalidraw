@@ -87,7 +87,9 @@ import {
   useAtomValue,
   useAtomWithInitialValue,
   appJotaiStore,
+  googleDriveFileAtom,
 } from "./app-jotai";
+import { DRIVE_LS_KEYS } from "./data/googleDrive";
 import {
   FIREBASE_STORAGE_PREFIXES,
   isExcalidrawPlusSignedUser,
@@ -404,6 +406,21 @@ const ExcalidrawWrapper = () => {
     }, VERSION_TIMEOUT);
   }, []);
 
+  const [, setDriveFile] = useAtom(googleDriveFileAtom);
+
+  // T029: Restore Drive file association from localStorage on mount
+  useEffect(() => {
+    const fileId = localStorage.getItem(DRIVE_LS_KEYS.FILE_ID);
+    const fileName = localStorage.getItem(DRIVE_LS_KEYS.FILE_NAME);
+    const lastSavedStr = localStorage.getItem(DRIVE_LS_KEYS.LAST_SAVED);
+    if (fileId && fileName && lastSavedStr) {
+      const lastSaved = new Date(lastSavedStr);
+      if (!isNaN(lastSaved.getTime())) {
+        setDriveFile({ fileId, fileName, lastSaved });
+      }
+    }
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
   const [, setShareDialogState] = useAtom(shareDialogStateAtom);
   const [collabAPI] = useAtom(collabAPIAtom);
   const [isCollaborating] = useAtomWithInitialValue(isCollaboratingAtom, () => {
@@ -675,11 +692,22 @@ const ExcalidrawWrapper = () => {
     };
   }, [excalidrawAPI]);
 
+  const prevElementsCountRef = useRef(0);
+
   const onChange = (
     elements: readonly OrderedExcalidrawElement[],
     appState: AppState,
     files: BinaryFiles,
   ) => {
+    // T021: Clear Drive file association when canvas is fully wiped (Clear Canvas)
+    if (elements.length === 0 && prevElementsCountRef.current > 0) {
+      setDriveFile(null);
+      localStorage.removeItem(DRIVE_LS_KEYS.FILE_ID);
+      localStorage.removeItem(DRIVE_LS_KEYS.FILE_NAME);
+      localStorage.removeItem(DRIVE_LS_KEYS.LAST_SAVED);
+    }
+    prevElementsCountRef.current = elements.length;
+
     if (collabAPI?.isCollaborating()) {
       collabAPI.syncElements(elements);
     }

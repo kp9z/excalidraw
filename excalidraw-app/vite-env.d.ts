@@ -38,6 +38,9 @@ interface ImportMetaEnv {
 
   VITE_APP_GIT_SHA: string;
 
+  // Google Drive integration
+  VITE_GOOGLE_CLIENT_ID: string;
+
   MODE: string;
 
   DEV: string;

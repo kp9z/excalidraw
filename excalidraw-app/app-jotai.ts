@@ -14,6 +14,15 @@ export const appJotaiStore = createStore();
 
 export { atom, Provider, useAtom, useAtomValue, useSetAtom };
 
+// Google Drive state atoms
+// null = not connected / no file associated
+export const googleDriveSessionAtom = atom<{ email: string } | null>(null);
+export const googleDriveFileAtom = atom<{
+  fileId: string;
+  fileName: string;
+  lastSaved: Date;
+} | null>(null);
+
 export const useAtomWithInitialValue = <
   T extends unknown,
   A extends PrimitiveAtom<T>,
