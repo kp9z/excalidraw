@@ -4,14 +4,16 @@ import {
   eyeIcon,
 } from "@excalidraw/excalidraw/components/icons";
 import { MainMenu } from "@excalidraw/excalidraw/index";
-import React from "react";
+import React, { useCallback } from "react";
 
 import { isDevEnv } from "@excalidraw/common";
 
 import type { Theme } from "@excalidraw/element/types";
 
 import { LanguageList } from "../app-language/LanguageList";
-import { isExcalidrawPlusSignedUser } from "../app_constants";
+import { isExcalidrawPlusSignedUser, STORAGE_KEYS } from "../app_constants";
+import { appJotaiStore, driveBackedFileAtom } from "../app-jotai";
+import { GoogleAuthService } from "../data/googleAuth";
 
 import { saveDebugState } from "./DebugCanvas";
 
@@ -23,6 +25,15 @@ export const AppMainMenu: React.FC<{
   setTheme: (theme: Theme | "system") => void;
   refresh: () => void;
 }> = React.memo((props) => {
+  const storedAuth = GoogleAuthService.getStoredAuth();
+
+  const handleSignOut = useCallback(() => {
+    GoogleAuthService.signOut();
+    appJotaiStore.set(driveBackedFileAtom, null);
+    localStorage.removeItem(STORAGE_KEYS.GDRIVE_BACKED_FILE);
+    props.refresh();
+  }, [props]);
+
   return (
     <MainMenu>
       <MainMenu.DefaultItems.LoadScene />
@@ -87,6 +98,19 @@ export const AppMainMenu: React.FC<{
         <LanguageList style={{ width: "100%" }} />
       </MainMenu.ItemCustom>
       <MainMenu.DefaultItems.ChangeCanvasBackground />
+      {storedAuth && (
+        <>
+          <MainMenu.Separator />
+          <MainMenu.ItemCustom>
+            <div style={{ padding: "4px 12px", fontSize: 12, color: "var(--color-muted)" }}>
+              {storedAuth.email}
+            </div>
+          </MainMenu.ItemCustom>
+          <MainMenu.Item onSelect={handleSignOut}>
+            Sign out of Drive
+          </MainMenu.Item>
+        </>
+      )}
     </MainMenu>
   );
 });
