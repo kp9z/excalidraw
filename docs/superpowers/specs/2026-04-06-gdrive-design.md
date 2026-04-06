@@ -165,6 +165,27 @@ The app handles all OAuth and Drive API calls client-side. No backend service re
 
 ---
 
+## Testing
+
+All tests use Vitest (existing setup). Mock `fetch` for all Drive API calls — no real Google credentials needed in CI.
+
+**Unit test targets:**
+
+| Module | What to test |
+|--------|-------------|
+| `googleAuth.ts` | PKCE code generation, token storage/retrieval, silent refresh, 401 clears tokens |
+| `googleDrive.ts` | `save()` PATCHes Drive + writes localStorage cache; `load()` returns parsed scene; Drive failure sets `out-of-sync` and writes localStorage |
+| Auto-save routing | `driveBackedFileAtom` set → `GoogleDriveFileManager.save()` called; atom null → `LocalFileManager.save()` called |
+| Error fallback | Any Drive error → localStorage write + `driveSyncStatusAtom` = `"out-of-sync"` |
+| `beforeunload` | Warning fires when `out-of-sync`; silent when `saved` |
+
+**Not tested in CI:**
+- OAuth redirect flow — browser redirect, tested manually
+- Google Drive Picker UI — Google's code, not ours
+- Cloud Run deployment — infrastructure
+
+---
+
 ## Files to Create / Modify
 
 | File | Change |
