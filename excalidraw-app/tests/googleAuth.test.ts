@@ -1,4 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import { STORAGE_KEYS } from "../app_constants";
 
 // Node 25's built-in localStorage is a plain non-functional object.
 // Replace it with a proper mock so tests can use setItem/getItem/clear/removeItem.
@@ -94,7 +95,7 @@ describe("GoogleAuthService token storage", () => {
 
   it("refreshes access token and clears tokens on 401", async () => {
     const { GoogleAuthService } = await import("../data/googleAuth");
-    localStorage.setItem("gdrive-refresh-token", "old-ref");
+    localStorage.setItem(STORAGE_KEYS.GDRIVE_REFRESH_TOKEN, "old-ref");
 
     vi.stubGlobal(
       "fetch",

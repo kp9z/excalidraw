@@ -124,7 +124,6 @@ export const GoogleAuthService = {
   async signIn(): Promise<string> {
     const verifier = await generateCodeVerifier();
     const challenge = await generateCodeChallenge(verifier);
-    sessionStorage.setItem(SESSION_KEY_VERIFIER, verifier);
 
     const params = new URLSearchParams({
       client_id: this.getClientId(),
@@ -143,6 +142,13 @@ export const GoogleAuthService = {
         "gdrive-auth",
         "width=500,height=620,left=300,top=100",
       );
+
+      if (!popup) {
+        reject(new Error("Popup blocked. Please allow popups for this site."));
+        return;
+      }
+
+      sessionStorage.setItem(SESSION_KEY_VERIFIER, verifier);
 
       const onMessage = async (event: MessageEvent) => {
         if (event.origin !== window.location.origin) {
@@ -202,10 +208,16 @@ export const GoogleAuthService = {
     const userInfoRes = await fetch(GOOGLE_USERINFO_URL, {
       headers: { Authorization: `Bearer ${tokens.access_token}` },
     });
+    if (!userInfoRes.ok) {
+      throw new Error(`Failed to fetch user info: ${userInfoRes.status}`);
+    }
     const userInfo = await userInfoRes.json();
+    if (typeof userInfo.email !== "string" || !userInfo.email) {
+      throw new Error("Could not retrieve email from Google account");
+    }
 
     this.storeTokens({ ...tokens, email: userInfo.email });
-    return userInfo.email as string;
+    return userInfo.email;
   },
 
   handleOAuthCallback(): void {
