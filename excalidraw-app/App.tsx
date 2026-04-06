@@ -137,6 +137,8 @@ import {
   localStorageQuotaExceededAtom,
 } from "./data/LocalData";
 import { isBrowserStorageStateNewer } from "./data/tabSync";
+import { Card } from "@excalidraw/excalidraw/components/Card";
+import { ToolButton } from "@excalidraw/excalidraw/components/ToolButton";
 import { GoogleAuthService } from "./data/googleAuth";
 import { GoogleDriveManager } from "./data/googleDrive";
 import { ShareDialog, shareDialogStateAtom } from "./share/ShareDialog";
@@ -378,6 +380,65 @@ const initializeScene = async (opts: {
       : { scene, isExternalScene: false };
   }
   return { scene: null, isExternalScene: false };
+};
+
+const SaveToDriveCard: React.FC<{
+  elements: readonly NonDeletedExcalidrawElement[];
+  appState: Partial<AppState>;
+  files: BinaryFiles;
+  name: string;
+  onSuccess: () => void;
+  onError: (msg: string) => void;
+}> = ({ elements, appState, files, name, onSuccess, onError }) => {
+  const [saving, setSaving] = useState(false);
+
+  const handleSave = async () => {
+    setSaving(true);
+    try {
+      const stored = GoogleAuthService.getStoredAuth();
+      if (!stored) {
+        await GoogleAuthService.signIn();
+      }
+      const content = serializeAsJSON(elements, appState, files, "local");
+      const fileName = `${name || "Untitled"}.excalidraw`;
+      const fileId = await GoogleDriveManager.createFile(fileName, content);
+      const driveFile: DriveBackedFile = { fileId, fileName };
+      appJotaiStore.set(driveBackedFileAtom, driveFile);
+      appJotaiStore.set(driveSyncStatusAtom, "saved");
+      localStorage.setItem(
+        STORAGE_KEYS.GDRIVE_BACKED_FILE,
+        JSON.stringify(driveFile),
+      );
+      onSuccess();
+    } catch (err: any) {
+      if (err.message !== "Sign-in cancelled") {
+        onError(err.message);
+      }
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <Card color="primary">
+      <div className="Card-icon">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+          <path d="M12 2L4 16h5l3-5.5 3 5.5h5L12 2z" fill="#4285F4" />
+        </svg>
+      </div>
+      <h2>{t("exportDialog.drive_title")}</h2>
+      <div className="Card-details">{t("exportDialog.drive_details")}</div>
+      <ToolButton
+        className="Card-button"
+        type="button"
+        title={saving ? "Saving…" : t("exportDialog.drive_button")}
+        aria-label={t("exportDialog.drive_button")}
+        showAriaLabel={true}
+        onClick={handleSave}
+        disabled={saving}
+      />
+    </Card>
+  );
 };
 
 const ExcalidrawWrapper = () => {
@@ -1009,24 +1070,42 @@ const ExcalidrawWrapper = () => {
               renderCustomUI: excalidrawAPI
                 ? (elements, appState, files) => {
                     return (
-                      <ExportToExcalidrawPlus
-                        elements={elements}
-                        appState={appState}
-                        files={files}
-                        name={excalidrawAPI.getName()}
-                        onError={(error) => {
-                          excalidrawAPI?.updateScene({
-                            appState: {
-                              errorMessage: error.message,
-                            },
-                          });
-                        }}
-                        onSuccess={() => {
-                          excalidrawAPI.updateScene({
-                            appState: { openDialog: null },
-                          });
-                        }}
-                      />
+                      <>
+                        <ExportToExcalidrawPlus
+                          elements={elements}
+                          appState={appState}
+                          files={files}
+                          name={excalidrawAPI.getName()}
+                          onError={(error) => {
+                            excalidrawAPI?.updateScene({
+                              appState: {
+                                errorMessage: error.message,
+                              },
+                            });
+                          }}
+                          onSuccess={() => {
+                            excalidrawAPI.updateScene({
+                              appState: { openDialog: null },
+                            });
+                          }}
+                        />
+                        <SaveToDriveCard
+                          elements={elements}
+                          appState={appState}
+                          files={files}
+                          name={excalidrawAPI.getName()}
+                          onSuccess={() =>
+                            excalidrawAPI.updateScene({
+                              appState: { openDialog: null },
+                            })
+                          }
+                          onError={(msg) =>
+                            excalidrawAPI?.updateScene({
+                              appState: { errorMessage: msg },
+                            })
+                          }
+                        />
+                      </>
                     );
                   }
                 : undefined,

@@ -432,7 +432,10 @@
     "link_button": "Export to Link",
     "excalidrawplus_description": "Save the scene to your Excalidraw+ workspace.",
     "excalidrawplus_button": "Export",
-    "excalidrawplus_exportError": "Couldn't export to Excalidraw+ at this moment..."
+    "excalidrawplus_exportError": "Couldn't export to Excalidraw+ at this moment...",
+    "drive_title": "Google Drive",
+    "drive_details": "Save to your Google Drive. Auto-saves going forward.",
+    "drive_button": "Save to Drive"
   },
   "helpDialog": {
     "blog": "Read our blog",
