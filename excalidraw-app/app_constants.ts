@@ -7,6 +7,7 @@ export const SYNC_FULL_SCENE_INTERVAL_MS = 20000;
 export const SYNC_BROWSER_TABS_TIMEOUT = 50;
 export const CURSOR_SYNC_TIMEOUT = 33; // ~30fps
 export const DELETED_ELEMENT_TIMEOUT = 24 * 60 * 60 * 1000; // 1 day
+export const GDRIVE_SAVE_DEBOUNCE_MS = 2000;
 
 // should be aligned with MAX_ALLOWED_FILE_BYTES
 export const FILE_UPLOAD_MAX_BYTES = 4 * 1024 * 1024; // 4 MiB
@@ -57,8 +58,6 @@ export const STORAGE_KEYS = {
   GDRIVE_TOKEN_EXPIRY: "gdrive-token-expiry",
   GDRIVE_EMAIL: "gdrive-email",
 } as const;
-
-export const GDRIVE_SAVE_DEBOUNCE_MS = 2000;
 
 export const COOKIES = {
   AUTH_STATE_COOKIE: "excplus-auth",

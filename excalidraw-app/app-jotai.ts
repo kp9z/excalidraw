@@ -43,6 +43,7 @@ export type DriveSyncStatus = "idle" | "saving" | "saved" | "out-of-sync";
 // Persisted to localStorage so Drive-backed state survives page refresh
 function loadDriveBackedFile(): DriveBackedFile | null {
   try {
+    if (typeof localStorage === "undefined") return null;
     const raw = localStorage.getItem(STORAGE_KEYS.GDRIVE_BACKED_FILE);
     return raw ? JSON.parse(raw) : null;
   } catch {
@@ -50,6 +51,7 @@ function loadDriveBackedFile(): DriveBackedFile | null {
   }
 }
 
+export type DriveAuth = { accessToken: string; email: string; expiresAt: number };
 export const driveBackedFileAtom = atom<DriveBackedFile | null>(loadDriveBackedFile());
-export const driveAuthAtom = atom<{ accessToken: string; email: string } | null>(null);
+export const driveAuthAtom = atom<DriveAuth | null>(null);
 export const driveSyncStatusAtom = atom<DriveSyncStatus>("idle");
