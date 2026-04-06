@@ -31,6 +31,7 @@ vi.mock("../data/googleAuth", () => ({
 
 describe("GoogleDriveManager.createFile", () => {
   beforeEach(() => vi.resetAllMocks());
+  afterEach(() => vi.unstubAllGlobals());
 
   it("POSTs multipart form data and returns the new file ID", async () => {
     const { GoogleDriveManager } = await import("../data/googleDrive");
@@ -55,6 +56,7 @@ describe("GoogleDriveManager.createFile", () => {
 
 describe("GoogleDriveManager.updateFile", () => {
   beforeEach(() => vi.resetAllMocks());
+  afterEach(() => vi.unstubAllGlobals());
 
   it("PATCHes the file content", async () => {
     const { GoogleDriveManager } = await import("../data/googleDrive");
@@ -86,6 +88,7 @@ describe("GoogleDriveManager.updateFile", () => {
 
 describe("GoogleDriveManager.loadFile", () => {
   beforeEach(() => vi.resetAllMocks());
+  afterEach(() => vi.unstubAllGlobals());
 
   it("returns file content as text", async () => {
     const { GoogleDriveManager } = await import("../data/googleDrive");
@@ -105,6 +108,7 @@ describe("GoogleDriveManager.loadFile", () => {
 
 describe("GoogleDriveManager.listFiles", () => {
   beforeEach(() => vi.resetAllMocks());
+  afterEach(() => vi.unstubAllGlobals());
 
   it("returns list of excalidraw files from appDataFolder", async () => {
     const { GoogleDriveManager } = await import("../data/googleDrive");
@@ -126,5 +130,23 @@ describe("GoogleDriveManager.listFiles", () => {
 
     const [url] = (fetch as any).mock.calls[0];
     expect(url).toContain("spaces=appDataFolder");
+  });
+});
+
+describe("driveRequest 401 handling", () => {
+  beforeEach(() => vi.resetAllMocks());
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("clears tokens and throws UNAUTHORIZED on 401", async () => {
+    const { GoogleAuthService } = await import("../data/googleAuth");
+    const { GoogleDriveManager } = await import("../data/googleDrive");
+
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValueOnce({ ok: false, status: 401 }),
+    );
+
+    await expect(GoogleDriveManager.loadFile("any-id")).rejects.toThrow("UNAUTHORIZED");
+    expect(GoogleAuthService.clearTokens).toHaveBeenCalled();
   });
 });

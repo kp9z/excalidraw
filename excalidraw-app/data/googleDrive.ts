@@ -5,7 +5,7 @@ const DRIVE_UPLOAD_URL = "https://www.googleapis.com/upload/drive/v3/files";
 
 async function driveRequest(
   url: string,
-  options: RequestInit & { headers?: Record<string, string> } = {},
+  options: RequestInit = {},
 ): Promise<Response> {
   const token = await GoogleAuthService.getAccessToken();
   const res = await fetch(url, {
@@ -37,14 +37,16 @@ export const GoogleDriveManager = {
 
     const res = await driveRequest(`${DRIVE_UPLOAD_URL}?uploadType=multipart`, {
       method: "POST",
-      headers: {},
       body: form,
     });
     if (!res.ok) {
       throw new Error(`Drive create failed: ${res.status}`);
     }
     const data = await res.json();
-    return data.id as string;
+    if (!data.id) {
+      throw new Error("Drive create failed: response missing id field");
+    }
+    return data.id;
   },
 
   async updateFile(fileId: string, content: string): Promise<void> {
@@ -66,6 +68,9 @@ export const GoogleDriveManager = {
 
   async loadFile(fileId: string): Promise<string> {
     const res = await driveRequest(`${DRIVE_FILES_URL}/${fileId}?alt=media`);
+    if (res.status === 404) {
+      throw new Error("FILE_NOT_FOUND");
+    }
     if (!res.ok) {
       throw new Error(`Drive load failed: ${res.status}`);
     }
@@ -84,6 +89,6 @@ export const GoogleDriveManager = {
       throw new Error(`Drive list failed: ${res.status}`);
     }
     const data = await res.json();
-    return data.files as DriveFile[];
+    return (data.files ?? []) as DriveFile[];
   },
 };
