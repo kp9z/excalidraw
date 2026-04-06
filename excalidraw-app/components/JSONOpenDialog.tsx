@@ -1,0 +1,131 @@
+import React, { useState } from "react";
+import { Card } from "@excalidraw/excalidraw/components/Card";
+import { Dialog } from "@excalidraw/excalidraw/components/Dialog";
+import { ToolButton } from "@excalidraw/excalidraw/components/ToolButton";
+import { exportToFileIcon } from "@excalidraw/excalidraw/components/icons";
+import {
+  useExcalidrawSetAppState,
+  useExcalidrawActionManager,
+} from "@excalidraw/excalidraw/components/App";
+import { useUIAppState } from "@excalidraw/excalidraw/context/ui-appState";
+import { actionLoadScene } from "@excalidraw/excalidraw/actions/actionExport";
+import { t } from "@excalidraw/excalidraw/i18n";
+import { CaptureUpdateAction } from "@excalidraw/excalidraw";
+import { useExcalidrawAPI } from "@excalidraw/excalidraw/components/App";
+import { GoogleAuthService } from "../data/googleAuth";
+import { DriveFilePicker } from "./DriveFilePicker";
+
+import type { OrderedExcalidrawElement } from "@excalidraw/element/types";
+import type { BinaryFiles, UIAppState } from "@excalidraw/excalidraw/types";
+
+// Simple Google Drive icon (G mark)
+const DriveIcon = (
+  <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
+    <path d="M10 2L3 14h4l3-5.5L13 14h4L10 2z" fill="#4285F4" />
+    <path d="M3 14l4-7h6l4 7H3z" fill="#34A853" opacity=".5" />
+  </svg>
+);
+
+export const JSONOpenDialog: React.FC = () => {
+  const appState = useUIAppState();
+  const setAppState = useExcalidrawSetAppState();
+  const actionManager = useExcalidrawActionManager();
+  const excalidrawAPI = useExcalidrawAPI();
+
+  const [showDrivePicker, setShowDrivePicker] = useState(false);
+  const [driveError, setDriveError] = useState<string | null>(null);
+
+  const handleClose = () => {
+    setAppState({ openDialog: null });
+    setShowDrivePicker(false);
+    setDriveError(null);
+  };
+
+  const handleOpenDrive = async () => {
+    const stored = GoogleAuthService.getStoredAuth();
+    if (!stored) {
+      try {
+        await GoogleAuthService.signIn();
+      } catch (err: any) {
+        if (err.message !== "Sign-in cancelled") {
+          setDriveError(err.message);
+        }
+        return;
+      }
+    }
+    setShowDrivePicker(true);
+  };
+
+  const handleOpenFile = () => {
+    handleClose();
+    actionManager.executeAction(actionLoadScene);
+  };
+
+  const handleFileLoaded = (
+    elements: OrderedExcalidrawElement[],
+    loadedAppState: Partial<UIAppState>,
+    files: BinaryFiles,
+  ) => {
+    if (files && Object.keys(files).length > 0) {
+      excalidrawAPI?.addFiles(Object.values(files));
+    }
+    excalidrawAPI?.updateScene({
+      elements,
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      appState: loadedAppState as any,
+      captureUpdate: CaptureUpdateAction.IMMEDIATELY,
+    });
+  };
+
+  if (appState.openDialog?.name !== "openScene") {
+    return null;
+  }
+
+  return (
+    <Dialog onCloseRequest={handleClose} title={t("buttons.openScene")}>
+      {showDrivePicker ? (
+        <DriveFilePicker
+          onFileLoaded={handleFileLoaded}
+          onClose={handleClose}
+          onError={(msg) => setDriveError(msg)}
+        />
+      ) : (
+        <div className="ExportDialog ExportDialog--json">
+          {driveError && (
+            <p style={{ color: "var(--color-error)", padding: "0 16px 8px", fontSize: 13 }}>
+              {driveError}
+            </p>
+          )}
+          <div className="ExportDialog-cards">
+            <Card color="lime">
+              <div className="Card-icon">{exportToFileIcon}</div>
+              <h2>{t("openDialog.file_title")}</h2>
+              <div className="Card-details">{t("openDialog.file_details")}</div>
+              <ToolButton
+                className="Card-button"
+                type="button"
+                title={t("openDialog.file_button")}
+                aria-label={t("openDialog.file_button")}
+                showAriaLabel={true}
+                onClick={handleOpenFile}
+              />
+            </Card>
+            <Card color="primary">
+              <div className="Card-icon">{DriveIcon}</div>
+              <h2>{t("openDialog.drive_title")}</h2>
+              <div className="Card-details">{t("openDialog.drive_details")}</div>
+              <ToolButton
+                className="Card-button"
+                type="button"
+                title={t("openDialog.drive_button")}
+                aria-label={t("openDialog.drive_button")}
+                showAriaLabel={true}
+                onClick={handleOpenDrive}
+              />
+            </Card>
+          </div>
+        </div>
+      )}
+    </Dialog>
+  );
+};

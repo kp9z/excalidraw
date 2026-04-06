@@ -252,7 +252,18 @@
     "publishLibrary": "Rename or publish",
     "submit": "Submit",
     "confirm": "Confirm",
-    "embeddableInteractionButton": "Click to interact"
+    "embeddableInteractionButton": "Click to interact",
+    "openScene": "Open",
+    "openFromDrive": "Open from Google Drive",
+    "openFile": "Open file"
+  },
+  "openDialog": {
+    "file_title": "Open file",
+    "file_details": "Load a .excalidraw file from your device",
+    "file_button": "Open file",
+    "drive_title": "Open from Google Drive",
+    "drive_details": "Load a drawing saved in your Google Drive",
+    "drive_button": "Open from Drive"
   },
   "alerts": {
     "clearReset": "This will clear the whole canvas. Are you sure?",

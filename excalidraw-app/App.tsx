@@ -113,6 +113,7 @@ import {
 } from "./components/ExportToExcalidrawPlus";
 import { TopErrorBoundary } from "./components/TopErrorBoundary";
 import { DriveStatusIndicator } from "./components/DriveStatusIndicator";
+import { JSONOpenDialog } from "./components/JSONOpenDialog";
 
 import {
   exportToBackend,
@@ -1152,6 +1153,8 @@ const ExcalidrawWrapper = () => {
         )}
 
         <DriveStatusIndicator />
+
+        <JSONOpenDialog />
 
         <CommandPalette
           customCommandPaletteItems={[
