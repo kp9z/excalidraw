@@ -12,7 +12,7 @@ import type { Theme } from "@excalidraw/element/types";
 
 import { LanguageList } from "../app-language/LanguageList";
 import { isExcalidrawPlusSignedUser, STORAGE_KEYS } from "../app_constants";
-import { appJotaiStore, driveBackedFileAtom } from "../app-jotai";
+import { appJotaiStore, driveBackedFileAtom, driveSyncStatusAtom } from "../app-jotai";
 import { GoogleAuthService } from "../data/googleAuth";
 
 import { saveDebugState } from "./DebugCanvas";
@@ -30,6 +30,7 @@ export const AppMainMenu: React.FC<{
   const handleSignOut = useCallback(() => {
     GoogleAuthService.signOut();
     appJotaiStore.set(driveBackedFileAtom, null);
+    appJotaiStore.set(driveSyncStatusAtom, "idle");
     localStorage.removeItem(STORAGE_KEYS.GDRIVE_BACKED_FILE);
     props.refresh();
   }, [props]);
