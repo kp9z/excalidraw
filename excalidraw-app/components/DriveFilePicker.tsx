@@ -1,5 +1,4 @@
 import React, { useEffect, useState } from "react";
-import { GoogleAuthService } from "../data/googleAuth";
 import { GoogleDriveManager, type DriveFile } from "../data/googleDrive";
 import { driveBackedFileAtom, driveSyncStatusAtom, appJotaiStore } from "../app-jotai";
 import { STORAGE_KEYS } from "../app_constants";
@@ -22,10 +21,6 @@ export const DriveFilePicker: React.FC<Props> = ({
   useEffect(() => {
     (async () => {
       try {
-        const stored = GoogleAuthService.getStoredAuth();
-        if (!stored) {
-          await GoogleAuthService.signIn();
-        }
         const list = await GoogleDriveManager.listFiles();
         setFiles(list);
       } catch (err: any) {

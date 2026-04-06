@@ -253,9 +253,7 @@
     "submit": "Submit",
     "confirm": "Confirm",
     "embeddableInteractionButton": "Click to interact",
-    "openScene": "Open",
-    "openFromDrive": "Open from Google Drive",
-    "openFile": "Open file"
+    "openScene": "Open"
   },
   "openDialog": {
     "file_title": "Open file",

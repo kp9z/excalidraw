@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { Card } from "@excalidraw/excalidraw/components/Card";
 import { Dialog } from "@excalidraw/excalidraw/components/Dialog";
 import { ToolButton } from "@excalidraw/excalidraw/components/ToolButton";
@@ -6,12 +6,15 @@ import { exportToFileIcon } from "@excalidraw/excalidraw/components/icons";
 import {
   useExcalidrawSetAppState,
   useExcalidrawActionManager,
+  useExcalidrawElements,
+  useExcalidrawAPI,
 } from "@excalidraw/excalidraw/components/App";
 import { useUIAppState } from "@excalidraw/excalidraw/context/ui-appState";
 import { actionLoadScene } from "@excalidraw/excalidraw/actions/actionExport";
 import { t } from "@excalidraw/excalidraw/i18n";
 import { CaptureUpdateAction } from "@excalidraw/excalidraw";
-import { useExcalidrawAPI } from "@excalidraw/excalidraw/components/App";
+import { openConfirmModal } from "@excalidraw/excalidraw/components/OverwriteConfirm/OverwriteConfirmState";
+import Trans from "@excalidraw/excalidraw/components/Trans";
 import { GoogleAuthService } from "../data/googleAuth";
 import { DriveFilePicker } from "./DriveFilePicker";
 
@@ -31,9 +34,17 @@ export const JSONOpenDialog: React.FC = () => {
   const setAppState = useExcalidrawSetAppState();
   const actionManager = useExcalidrawActionManager();
   const excalidrawAPI = useExcalidrawAPI();
+  const elements = useExcalidrawElements();
 
   const [showDrivePicker, setShowDrivePicker] = useState(false);
   const [driveError, setDriveError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (appState.openDialog?.name !== "openScene") {
+      setShowDrivePicker(false);
+      setDriveError(null);
+    }
+  }, [appState.openDialog]);
 
   const handleClose = () => {
     setAppState({ openDialog: null });
@@ -56,7 +67,24 @@ export const JSONOpenDialog: React.FC = () => {
     setShowDrivePicker(true);
   };
 
-  const handleOpenFile = () => {
+  const handleOpenFile = async () => {
+    if (
+      elements.length > 0 &&
+      !(await openConfirmModal({
+        title: t("overwriteConfirm.modal.loadFromFile.title"),
+        actionLabel: t("overwriteConfirm.modal.loadFromFile.button"),
+        color: "warning",
+        description: (
+          <Trans
+            i18nKey="overwriteConfirm.modal.loadFromFile.description"
+            bold={(text) => <strong>{text}</strong>}
+            br={() => <br />}
+          />
+        ),
+      }))
+    ) {
+      return;
+    }
     handleClose();
     actionManager.executeAction(actionLoadScene);
   };
@@ -87,12 +115,12 @@ export const JSONOpenDialog: React.FC = () => {
         <DriveFilePicker
           onFileLoaded={handleFileLoaded}
           onClose={handleClose}
-          onError={(msg) => setDriveError(msg)}
+          onError={setDriveError}
         />
       ) : (
         <div className="ExportDialog ExportDialog--json">
           {driveError && (
-            <p style={{ color: "var(--color-error)", padding: "0 16px 8px", fontSize: 13 }}>
+            <p style={{ color: "var(--color-danger)", padding: "0 16px 8px", fontSize: 13 }}>
               {driveError}
             </p>
           )}
