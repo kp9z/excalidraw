@@ -50,7 +50,15 @@ export const STORAGE_KEYS = {
 
   // do not use apart from migrations
   __LEGACY_LOCAL_STORAGE_LIBRARY: "excalidraw-library",
+
+  GDRIVE_BACKED_FILE: "gdrive-backed-file",
+  GDRIVE_ACCESS_TOKEN: "gdrive-access-token",
+  GDRIVE_REFRESH_TOKEN: "gdrive-refresh-token",
+  GDRIVE_TOKEN_EXPIRY: "gdrive-token-expiry",
+  GDRIVE_EMAIL: "gdrive-email",
 } as const;
+
+export const GDRIVE_SAVE_DEBOUNCE_MS = 2000;
 
 export const COOKIES = {
   AUTH_STATE_COOKIE: "excplus-auth",

@@ -9,6 +9,7 @@ import {
   type PrimitiveAtom,
 } from "jotai";
 import { useLayoutEffect } from "react";
+import { STORAGE_KEYS } from "./app_constants";
 
 export const appJotaiStore = createStore();
 
@@ -35,3 +36,20 @@ export const useAtomWithInitialValue = <
 
   return [value, setValue] as const;
 };
+
+export type DriveBackedFile = { fileId: string; fileName: string };
+export type DriveSyncStatus = "idle" | "saving" | "saved" | "out-of-sync";
+
+// Persisted to localStorage so Drive-backed state survives page refresh
+function loadDriveBackedFile(): DriveBackedFile | null {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEYS.GDRIVE_BACKED_FILE);
+    return raw ? JSON.parse(raw) : null;
+  } catch {
+    return null;
+  }
+}
+
+export const driveBackedFileAtom = atom<DriveBackedFile | null>(loadDriveBackedFile());
+export const driveAuthAtom = atom<{ accessToken: string; email: string } | null>(null);
+export const driveSyncStatusAtom = atom<DriveSyncStatus>("idle");
