@@ -26,11 +26,6 @@ vi.mock("../data/googleDrive", () => ({
   },
 }));
 
-vi.mock("../app-jotai", () => ({
-  driveBackedFileAtom: Symbol("driveBackedFileAtom"),
-  driveSyncStatusAtom: Symbol("driveSyncStatusAtom"),
-  appJotaiStore: { set: vi.fn(), get: vi.fn() },
-}));
 
 async function renderPicker(overrides: {
   onContentLoaded?: ReturnType<typeof vi.fn>;
@@ -111,6 +106,11 @@ describe("C4 — JSON validation on load", () => {
 
     fireEvent.click(screen.getByText("diagram.excalidraw"));
 
-    await waitFor(() => expect(onContentLoaded).toHaveBeenCalled());
+    await waitFor(() =>
+      expect(onContentLoaded).toHaveBeenCalledWith(validContent, {
+        fileId: "f1",
+        fileName: "diagram.excalidraw",
+      }),
+    );
   });
 });
