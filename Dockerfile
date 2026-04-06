@@ -1,20 +1,27 @@
-FROM --platform=${BUILDPLATFORM} node:18 AS build
+# Stage 1: Build
+FROM node:20-alpine AS builder
 
-WORKDIR /opt/node_app
+ARG VITE_APP_GOOGLE_CLIENT_ID
+ENV VITE_APP_GOOGLE_CLIENT_ID=$VITE_APP_GOOGLE_CLIENT_ID
 
-COPY . .
+WORKDIR /app
+COPY package.json yarn.lock .yarnrc.yml ./
+COPY .yarn ./.yarn
+COPY packages ./packages
+COPY excalidraw-app ./excalidraw-app
+COPY public ./public
+COPY scripts ./scripts
 
-# do not ignore optional dependencies:
-# Error: Cannot find module @rollup/rollup-linux-x64-gnu
-RUN --mount=type=cache,target=/root/.cache/yarn \
-    npm_config_target_arch=${TARGETARCH} yarn --network-timeout 600000
+RUN yarn install --immutable
+RUN yarn build
 
-ARG NODE_ENV=production
+# Stage 2: Serve
+FROM nginx:alpine
 
-RUN npm_config_target_arch=${TARGETARCH} yarn build:app:docker
+COPY --from=builder /app/excalidraw-app/build /usr/share/nginx/html
 
-FROM --platform=${TARGETPLATFORM} nginx:1.27-alpine
+# SPA routing: serve index.html for all routes
+RUN printf 'server {\n  listen 8080;\n  root /usr/share/nginx/html;\n  index index.html;\n  location / {\n    try_files $uri $uri/ /index.html;\n  }\n}\n' \
+    > /etc/nginx/conf.d/default.conf
 
-COPY --from=build /opt/node_app/excalidraw-app/build /usr/share/nginx/html
-
-HEALTHCHECK CMD wget -q -O /dev/null http://localhost || exit 1
+EXPOSE 8080
