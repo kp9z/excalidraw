@@ -1,10 +1,12 @@
 import { STORAGE_KEYS } from "../app_constants";
+
 import type { DriveAuth } from "../app-jotai";
 
 const GOOGLE_AUTH_URL = "https://accounts.google.com/o/oauth2/v2/auth";
 const GOOGLE_TOKEN_URL = "https://oauth2.googleapis.com/token";
 const GOOGLE_USERINFO_URL = "https://www.googleapis.com/oauth2/v3/userinfo";
-const SCOPE = "https://www.googleapis.com/auth/drive.appdata";
+const SCOPE =
+  "https://www.googleapis.com/auth/drive.file openid email";
 const SESSION_KEY_VERIFIER = "gdrive_code_verifier";
 
 function base64urlEncode(buffer: ArrayBuffer): string {
@@ -25,6 +27,8 @@ export async function generateCodeChallenge(verifier: string): Promise<string> {
   return base64urlEncode(digest);
 }
 
+let _refreshPromise: Promise<string> | null = null;
+
 export const GoogleAuthService = {
   getClientId(): string {
     const id = import.meta.env.VITE_APP_GOOGLE_CLIENT_ID;
@@ -32,6 +36,10 @@ export const GoogleAuthService = {
       throw new Error("VITE_APP_GOOGLE_CLIENT_ID is not configured");
     }
     return id;
+  },
+
+  getClientSecret(): string | undefined {
+    return import.meta.env.VITE_APP_GOOGLE_CLIENT_SECRET || undefined;
   },
 
   getStoredAuth(): DriveAuth | null {
@@ -60,7 +68,10 @@ export const GoogleAuthService = {
   }): void {
     localStorage.setItem(STORAGE_KEYS.GDRIVE_ACCESS_TOKEN, tokens.access_token);
     if (tokens.refresh_token) {
-      localStorage.setItem(STORAGE_KEYS.GDRIVE_REFRESH_TOKEN, tokens.refresh_token);
+      localStorage.setItem(
+        STORAGE_KEYS.GDRIVE_REFRESH_TOKEN,
+        tokens.refresh_token,
+      );
     }
     localStorage.setItem(
       STORAGE_KEYS.GDRIVE_TOKEN_EXPIRY,
@@ -84,11 +95,18 @@ export const GoogleAuthService = {
     if (!this.isTokenExpired()) {
       return this.getStoredAuth()!.accessToken;
     }
-    return this.refreshAccessToken();
+    if (!_refreshPromise) {
+      _refreshPromise = this.refreshAccessToken().finally(() => {
+        _refreshPromise = null;
+      });
+    }
+    return _refreshPromise;
   },
 
   async refreshAccessToken(): Promise<string> {
-    const refreshToken = localStorage.getItem(STORAGE_KEYS.GDRIVE_REFRESH_TOKEN);
+    const refreshToken = localStorage.getItem(
+      STORAGE_KEYS.GDRIVE_REFRESH_TOKEN,
+    );
     if (!refreshToken) {
       throw new Error("REFRESH_TOKEN_REVOKED");
     }
@@ -98,6 +116,7 @@ export const GoogleAuthService = {
       headers: { "Content-Type": "application/x-www-form-urlencoded" },
       body: new URLSearchParams({
         client_id: this.getClientId(),
+        ...(this.getClientSecret() && { client_secret: this.getClientSecret()! }),
         refresh_token: refreshToken,
         grant_type: "refresh_token",
       }),
@@ -165,6 +184,7 @@ export const GoogleAuthService = {
           const email = await this.exchangeCode(event.data.code);
           resolve(email);
         } catch (err) {
+          console.error("[Drive] exchangeCode error:", err);
           reject(err);
         }
       };
@@ -193,6 +213,7 @@ export const GoogleAuthService = {
       headers: { "Content-Type": "application/x-www-form-urlencoded" },
       body: new URLSearchParams({
         client_id: this.getClientId(),
+        ...(this.getClientSecret() && { client_secret: this.getClientSecret()! }),
         code,
         code_verifier: verifier,
         grant_type: "authorization_code",
@@ -201,7 +222,10 @@ export const GoogleAuthService = {
     });
 
     if (!res.ok) {
-      throw new Error(`Token exchange failed: ${res.status}`);
+      const body = await res.json().catch(() => ({}));
+      throw new Error(
+        `Token exchange failed: ${res.status} – ${body.error ?? "unknown"}: ${body.error_description ?? ""}`,
+      );
     }
     const tokens = await res.json();
 

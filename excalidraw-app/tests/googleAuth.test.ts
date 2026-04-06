@@ -1,4 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+
 import { STORAGE_KEYS } from "../app_constants";
 
 // Node 25's built-in localStorage is a plain non-functional object.
@@ -32,7 +33,9 @@ describe("PKCE helpers", () => {
   });
 
   it("generates a SHA-256 code challenge from the verifier", async () => {
-    const { generateCodeChallenge, generateCodeVerifier } = await import("../data/googleAuth");
+    const { generateCodeChallenge, generateCodeVerifier } = await import(
+      "../data/googleAuth"
+    );
     const verifier = await generateCodeVerifier();
     const challenge = await generateCodeChallenge(verifier);
     expect(challenge).toMatch(/^[A-Za-z0-9\-_]+$/);
@@ -109,5 +112,46 @@ describe("GoogleAuthService token storage", () => {
       "REFRESH_TOKEN_REVOKED",
     );
     expect(GoogleAuthService.getStoredAuth()).toBeNull();
+  });
+});
+
+describe("H2 — singleton refresh promise", () => {
+  beforeEach(() => {
+    vi.resetModules(); // ensure _refreshPromise starts null for each test
+    localStorage.clear();
+    vi.stubEnv("VITE_APP_GOOGLE_CLIENT_ID", "test-client-id");
+    // store an expired token + refresh token
+    localStorage.setItem(STORAGE_KEYS.GDRIVE_ACCESS_TOKEN, "old-token");
+    localStorage.setItem(STORAGE_KEYS.GDRIVE_REFRESH_TOKEN, "refresh-tok");
+    localStorage.setItem(STORAGE_KEYS.GDRIVE_TOKEN_EXPIRY, String(Date.now() - 1000));
+    localStorage.setItem(STORAGE_KEYS.GDRIVE_EMAIL, "user@test.com");
+  });
+
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    vi.unstubAllGlobals();
+    localStorage.clear();
+  });
+
+  it("fires refreshAccessToken only once for concurrent getAccessToken calls", async () => {
+    const { GoogleAuthService } = await import("../data/googleAuth");
+
+    const fetchMock = vi.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({ access_token: "new-token", expires_in: 3600 }),
+    });
+    vi.stubGlobal("fetch", fetchMock);
+
+    const [t1, t2, t3] = await Promise.all([
+      GoogleAuthService.getAccessToken(),
+      GoogleAuthService.getAccessToken(),
+      GoogleAuthService.getAccessToken(),
+    ]);
+
+    expect(t1).toBe("new-token");
+    expect(t2).toBe("new-token");
+    expect(t3).toBe("new-token");
+    // Only one HTTP request, not three
+    expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 });
