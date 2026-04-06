@@ -396,7 +396,7 @@ const SaveToDriveCard: React.FC<{
     setSaving(true);
     try {
       const stored = GoogleAuthService.getStoredAuth();
-      if (!stored) {
+      if (!stored || GoogleAuthService.isTokenExpired()) {
         await GoogleAuthService.signIn();
       }
       const content = serializeAsJSON(elements, appState, files, "local");
@@ -405,10 +405,6 @@ const SaveToDriveCard: React.FC<{
       const driveFile: DriveBackedFile = { fileId, fileName };
       appJotaiStore.set(driveBackedFileAtom, driveFile);
       appJotaiStore.set(driveSyncStatusAtom, "saved");
-      localStorage.setItem(
-        STORAGE_KEYS.GDRIVE_BACKED_FILE,
-        JSON.stringify(driveFile),
-      );
       onSuccess();
     } catch (err: any) {
       if (err.message !== "Sign-in cancelled") {
@@ -431,7 +427,7 @@ const SaveToDriveCard: React.FC<{
       <ToolButton
         className="Card-button"
         type="button"
-        title={saving ? "Saving…" : t("exportDialog.drive_button")}
+        title={saving ? t("exportDialog.drive_saving") : t("exportDialog.drive_button")}
         aria-label={t("exportDialog.drive_button")}
         showAriaLabel={true}
         onClick={handleSave}
