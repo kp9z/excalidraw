@@ -1,0 +1,3 @@
+- I want to be able to save / load from Google Drive
+- Then deploy to Google CloudRun
+- Repo is current a fork and will remain public on my github
