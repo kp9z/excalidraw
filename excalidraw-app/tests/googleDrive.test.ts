@@ -1,0 +1,130 @@
+import { describe, it, expect, vi, beforeEach } from "vitest";
+
+// Node 25's built-in localStorage is a plain non-functional object.
+// Replace it with a proper mock so tests can use setItem/getItem/clear/removeItem.
+const localStorageMock = (() => {
+  let store: Record<string, string> = {};
+  return {
+    getItem: (key: string) => store[key] ?? null,
+    setItem: (key: string, value: string) => {
+      store[key] = String(value);
+    },
+    removeItem: (key: string) => {
+      delete store[key];
+    },
+    clear: () => {
+      store = {};
+    },
+  };
+})();
+Object.defineProperty(globalThis, "localStorage", {
+  value: localStorageMock,
+  writable: true,
+});
+
+vi.mock("../data/googleAuth", () => ({
+  GoogleAuthService: {
+    getAccessToken: vi.fn().mockResolvedValue("mock-token"),
+    clearTokens: vi.fn(),
+  },
+}));
+
+describe("GoogleDriveManager.createFile", () => {
+  beforeEach(() => vi.resetAllMocks());
+
+  it("POSTs multipart form data and returns the new file ID", async () => {
+    const { GoogleDriveManager } = await import("../data/googleDrive");
+
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({ id: "file-abc-123" }),
+      }),
+    );
+
+    const id = await GoogleDriveManager.createFile("test.excalidraw", '{"elements":[]}');
+    expect(id).toBe("file-abc-123");
+
+    const [url, options] = (fetch as any).mock.calls[0];
+    expect(url).toContain("upload/drive/v3/files");
+    expect(options.method).toBe("POST");
+    expect(options.headers.Authorization).toBe("Bearer mock-token");
+  });
+});
+
+describe("GoogleDriveManager.updateFile", () => {
+  beforeEach(() => vi.resetAllMocks());
+
+  it("PATCHes the file content", async () => {
+    const { GoogleDriveManager } = await import("../data/googleDrive");
+
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValueOnce({ ok: true }),
+    );
+
+    await GoogleDriveManager.updateFile("file-abc-123", '{"elements":[1]}');
+    const [url, options] = (fetch as any).mock.calls[0];
+    expect(url).toContain("file-abc-123");
+    expect(options.method).toBe("PATCH");
+  });
+
+  it("throws FILE_NOT_FOUND on 404", async () => {
+    const { GoogleDriveManager } = await import("../data/googleDrive");
+
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValueOnce({ ok: false, status: 404 }),
+    );
+
+    await expect(
+      GoogleDriveManager.updateFile("gone", "data"),
+    ).rejects.toThrow("FILE_NOT_FOUND");
+  });
+});
+
+describe("GoogleDriveManager.loadFile", () => {
+  beforeEach(() => vi.resetAllMocks());
+
+  it("returns file content as text", async () => {
+    const { GoogleDriveManager } = await import("../data/googleDrive");
+
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValueOnce({
+        ok: true,
+        text: async () => '{"elements":[],"appState":{}}',
+      }),
+    );
+
+    const content = await GoogleDriveManager.loadFile("file-abc-123");
+    expect(content).toBe('{"elements":[],"appState":{}}');
+  });
+});
+
+describe("GoogleDriveManager.listFiles", () => {
+  beforeEach(() => vi.resetAllMocks());
+
+  it("returns list of excalidraw files from appDataFolder", async () => {
+    const { GoogleDriveManager } = await import("../data/googleDrive");
+
+    const mockFiles = [
+      { id: "f1", name: "diagram.excalidraw", modifiedTime: "2026-04-01T00:00:00Z" },
+    ];
+
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({ files: mockFiles }),
+      }),
+    );
+
+    const files = await GoogleDriveManager.listFiles();
+    expect(files).toEqual(mockFiles);
+
+    const [url] = (fetch as any).mock.calls[0];
+    expect(url).toContain("spaces=appDataFolder");
+  });
+});
