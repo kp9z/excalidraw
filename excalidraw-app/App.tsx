@@ -34,8 +34,9 @@ import {
   isDevEnv,
 } from "@excalidraw/common";
 import polyfill from "@excalidraw/excalidraw/polyfill";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { loadFromBlob } from "@excalidraw/excalidraw/data/blob";
+import { serializeAsJSON } from "@excalidraw/excalidraw/data/json";
 import { t } from "@excalidraw/excalidraw/i18n";
 
 import {
@@ -87,9 +88,13 @@ import {
   useAtomValue,
   useAtomWithInitialValue,
   appJotaiStore,
+  driveBackedFileAtom,
+  driveSyncStatusAtom,
+  type DriveBackedFile,
 } from "./app-jotai";
 import {
   FIREBASE_STORAGE_PREFIXES,
+  GDRIVE_SAVE_DEBOUNCE_MS,
   isExcalidrawPlusSignedUser,
   STORAGE_KEYS,
   SYNC_BROWSER_TABS_TIMEOUT,
@@ -130,6 +135,8 @@ import {
   localStorageQuotaExceededAtom,
 } from "./data/LocalData";
 import { isBrowserStorageStateNewer } from "./data/tabSync";
+import { GoogleAuthService } from "./data/googleAuth";
+import { GoogleDriveManager } from "./data/googleDrive";
 import { ShareDialog, shareDialogStateAtom } from "./share/ShareDialog";
 import CollabError, { collabErrorIndicatorAtom } from "./collab/CollabError";
 import { useHandleAppTheme } from "./useHandleAppTheme";
@@ -404,6 +411,10 @@ const ExcalidrawWrapper = () => {
     }, VERSION_TIMEOUT);
   }, []);
 
+  useEffect(() => {
+    GoogleAuthService.handleOAuthCallback();
+  }, []);
+
   const [, setShareDialogState] = useAtom(shareDialogStateAtom);
   const [collabAPI] = useAtom(collabAPIAtom);
   const [isCollaborating] = useAtomWithInitialValue(isCollaboratingAtom, () => {
@@ -675,6 +686,72 @@ const ExcalidrawWrapper = () => {
     };
   }, [excalidrawAPI]);
 
+  const driveSaveDebounced = useMemo(
+    () =>
+      debounce(
+        async (
+          elements: readonly OrderedExcalidrawElement[],
+          appState: AppState,
+          files: BinaryFiles,
+        ) => {
+          const driveFile = appJotaiStore.get(driveBackedFileAtom);
+          if (!driveFile) {
+            return;
+          }
+          appJotaiStore.set(driveSyncStatusAtom, "saving");
+          const content = serializeAsJSON(elements, appState, files, "local");
+          try {
+            await GoogleDriveManager.updateFile(driveFile.fileId, content);
+            appJotaiStore.set(driveSyncStatusAtom, "saved");
+          } catch (err: any) {
+            if (err.message === "FILE_NOT_FOUND") {
+              try {
+                const newFileId = await GoogleDriveManager.createFile(
+                  driveFile.fileName,
+                  content,
+                );
+                const newDriveFile: DriveBackedFile = {
+                  fileId: newFileId,
+                  fileName: driveFile.fileName,
+                };
+                appJotaiStore.set(driveBackedFileAtom, newDriveFile);
+                appJotaiStore.set(driveSyncStatusAtom, "saved");
+              } catch {
+                appJotaiStore.set(driveSyncStatusAtom, "out-of-sync");
+              }
+            } else {
+              appJotaiStore.set(driveSyncStatusAtom, "out-of-sync");
+            }
+          }
+        },
+        GDRIVE_SAVE_DEBOUNCE_MS,
+      ),
+    [],
+  );
+
+  useEffect(() => {
+    return appJotaiStore.sub(driveBackedFileAtom, () => {
+      const val = appJotaiStore.get(driveBackedFileAtom);
+      if (val) {
+        localStorage.setItem(STORAGE_KEYS.GDRIVE_BACKED_FILE, JSON.stringify(val));
+      } else {
+        localStorage.removeItem(STORAGE_KEYS.GDRIVE_BACKED_FILE);
+      }
+    });
+  }, []);
+
+  useEffect(() => {
+    const handler = (event: BeforeUnloadEvent) => {
+      if (appJotaiStore.get(driveSyncStatusAtom) === "out-of-sync") {
+        event.preventDefault();
+        event.returnValue =
+          "Your drawing hasn't synced to Google Drive. Changes are saved locally.";
+      }
+    };
+    window.addEventListener("beforeunload", handler);
+    return () => window.removeEventListener("beforeunload", handler);
+  }, []);
+
   const onChange = (
     elements: readonly OrderedExcalidrawElement[],
     appState: AppState,
@@ -714,6 +791,10 @@ const ExcalidrawWrapper = () => {
           }
         }
       });
+    }
+
+    if (appJotaiStore.get(driveBackedFileAtom)) {
+      driveSaveDebounced(elements, appState, files);
     }
 
     // Render the debug scene if the debug canvas is available
