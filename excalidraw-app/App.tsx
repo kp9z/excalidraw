@@ -89,6 +89,7 @@ import {
   useAtomWithInitialValue,
   appJotaiStore,
   driveBackedFileAtom,
+  driveLastContentAtom,
   driveSyncStatusAtom,
   type DriveBackedFile,
 } from "./app-jotai";
@@ -759,6 +760,7 @@ const ExcalidrawWrapper = () => {
           }
           appJotaiStore.set(driveSyncStatusAtom, "saving");
           const content = serializeAsJSON(elements, appState, files, "local");
+          appJotaiStore.set(driveLastContentAtom, content);
           try {
             await GoogleDriveManager.updateFile(driveFile.fileId, content);
             appJotaiStore.set(driveSyncStatusAtom, "saved");

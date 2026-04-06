@@ -1,7 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { GoogleDriveManager, type DriveFile } from "../data/googleDrive";
 import { driveBackedFileAtom, driveSyncStatusAtom, appJotaiStore } from "../app-jotai";
-import { STORAGE_KEYS } from "../app_constants";
 
 type Props = {
   onFileLoaded: (elements: any, appState: any, files: any) => void;
@@ -39,10 +38,6 @@ export const DriveFilePicker: React.FC<Props> = ({
       const driveFile = { fileId: file.id, fileName: file.name };
       appJotaiStore.set(driveBackedFileAtom, driveFile);
       appJotaiStore.set(driveSyncStatusAtom, "saved");
-      localStorage.setItem(
-        STORAGE_KEYS.GDRIVE_BACKED_FILE,
-        JSON.stringify(driveFile),
-      );
       onFileLoaded(parsed.elements ?? [], parsed.appState ?? {}, parsed.files ?? {});
       onClose();
     } catch (err: any) {

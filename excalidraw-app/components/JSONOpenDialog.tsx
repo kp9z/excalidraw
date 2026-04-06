@@ -54,7 +54,7 @@ export const JSONOpenDialog: React.FC = () => {
 
   const handleOpenDrive = async () => {
     const stored = GoogleAuthService.getStoredAuth();
-    if (!stored) {
+    if (!stored || GoogleAuthService.isTokenExpired()) {
       try {
         await GoogleAuthService.signIn();
       } catch (err: any) {

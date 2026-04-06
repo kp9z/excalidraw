@@ -55,3 +55,4 @@ export type DriveAuth = { accessToken: string; email: string; expiresAt: number 
 export const driveBackedFileAtom = atom<DriveBackedFile | null>(loadDriveBackedFile());
 export const driveAuthAtom = atom<DriveAuth | null>(null);
 export const driveSyncStatusAtom = atom<DriveSyncStatus>("idle");
+export const driveLastContentAtom = atom<string>("");

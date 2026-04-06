@@ -1,8 +1,7 @@
 import React from "react";
-import { useAtomValue, driveBackedFileAtom, driveSyncStatusAtom, appJotaiStore } from "../app-jotai";
+import { useAtomValue, driveBackedFileAtom, driveLastContentAtom, driveSyncStatusAtom, appJotaiStore } from "../app-jotai";
 import type { DriveSyncStatus } from "../app-jotai";
 import { GoogleDriveManager } from "../data/googleDrive";
-import { STORAGE_KEYS } from "../app_constants";
 
 const STATUS_LABELS: Record<DriveSyncStatus, string> = {
   idle: "",
@@ -12,6 +11,7 @@ const STATUS_LABELS: Record<DriveSyncStatus, string> = {
 };
 
 export const DriveStatusIndicator: React.FC = () => {
+  const driveFile = useAtomValue(driveBackedFileAtom);
   const status = useAtomValue(driveSyncStatusAtom);
 
   const handleRetry = async () => {
@@ -19,14 +19,21 @@ export const DriveStatusIndicator: React.FC = () => {
     if (!file) return;
     appJotaiStore.set(driveSyncStatusAtom, "saving");
     try {
-      const content =
-        localStorage.getItem(STORAGE_KEYS.LOCAL_STORAGE_ELEMENTS) ?? "[]";
+      const content = appJotaiStore.get(driveLastContentAtom);
+      if (!content) {
+        appJotaiStore.set(driveSyncStatusAtom, "out-of-sync");
+        return;
+      }
       await GoogleDriveManager.updateFile(file.fileId, content);
       appJotaiStore.set(driveSyncStatusAtom, "saved");
     } catch {
       appJotaiStore.set(driveSyncStatusAtom, "out-of-sync");
     }
   };
+
+  if (!driveFile || status === "idle") {
+    return null;
+  }
 
   return (
     <div
@@ -43,8 +50,6 @@ export const DriveStatusIndicator: React.FC = () => {
         background: "var(--color-surface-high)",
         border: "1px solid var(--color-border-outline-variant)",
         zIndex: 10,
-        opacity: status === "idle" ? 0 : 1,
-        transition: "opacity 0.2s",
       }}
     >
       <span
