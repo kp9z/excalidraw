@@ -173,6 +173,18 @@ export const GoogleAuthService = {
         if (event.origin !== window.location.origin) {
           return;
         }
+        // H5: handle auth errors from the popup
+        if (event.data?.type === "gdrive-auth-error") {
+          window.removeEventListener("message", onMessage);
+          clearInterval(pollTimer);
+          popup?.close();
+          reject(
+            new Error(
+              event.data.description ?? event.data.error ?? "Sign-in failed",
+            ),
+          );
+          return;
+        }
         if (event.data?.type !== "gdrive-auth-code") {
           return;
         }
@@ -249,6 +261,19 @@ export const GoogleAuthService = {
       return;
     }
     const params = new URLSearchParams(window.location.search);
+    const error = params.get("error");
+    if (error) {
+      window.opener.postMessage(
+        {
+          type: "gdrive-auth-error",
+          error,
+          description: params.get("error_description"),
+        },
+        window.location.origin,
+      );
+      window.close();
+      return;
+    }
     const code = params.get("code");
     if (!code) {
       return;

@@ -155,3 +155,76 @@ describe("H2 — singleton refresh promise", () => {
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 });
+
+describe("H5 — OAuth error forwarding", () => {
+  beforeEach(() => {
+    vi.stubEnv("VITE_APP_GOOGLE_CLIENT_ID", "test-client-id");
+    // Simulate popup context: window.opener exists
+    Object.defineProperty(window, "opener", {
+      value: { postMessage: vi.fn() },
+      writable: true,
+      configurable: true,
+    });
+  });
+
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    Object.defineProperty(window, "opener", {
+      value: null,
+      writable: true,
+      configurable: true,
+    });
+    vi.restoreAllMocks();
+  });
+
+  it("posts gdrive-auth-error when ?error is present in callback URL", async () => {
+    const { GoogleAuthService } = await import("../data/googleAuth");
+
+    // Simulate callback URL: ?error=access_denied&error_description=User+denied+access
+    Object.defineProperty(window, "location", {
+      value: {
+        search: "?error=access_denied&error_description=User+denied+access",
+        origin: "http://localhost",
+      },
+      writable: true,
+      configurable: true,
+    });
+
+    const closeSpy = vi.spyOn(window, "close").mockImplementation(() => {});
+
+    GoogleAuthService.handleOAuthCallback();
+
+    expect(window.opener.postMessage).toHaveBeenCalledWith(
+      {
+        type: "gdrive-auth-error",
+        error: "access_denied",
+        description: "User denied access",
+      },
+      "http://localhost",
+    );
+    expect(closeSpy).toHaveBeenCalled();
+  });
+
+  it("still posts gdrive-auth-code when ?code is present", async () => {
+    const { GoogleAuthService } = await import("../data/googleAuth");
+
+    Object.defineProperty(window, "location", {
+      value: {
+        search: "?code=auth-code-xyz",
+        origin: "http://localhost",
+      },
+      writable: true,
+      configurable: true,
+    });
+
+    const closeSpy = vi.spyOn(window, "close").mockImplementation(() => {});
+
+    GoogleAuthService.handleOAuthCallback();
+
+    expect(window.opener.postMessage).toHaveBeenCalledWith(
+      { type: "gdrive-auth-code", code: "auth-code-xyz" },
+      "http://localhost",
+    );
+    expect(closeSpy).toHaveBeenCalled();
+  });
+});
