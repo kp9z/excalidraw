@@ -63,6 +63,10 @@ import {
   useHandleLibrary,
 } from "@excalidraw/excalidraw/data/library";
 
+import { Card } from "@excalidraw/excalidraw/components/Card";
+
+import { ToolButton } from "@excalidraw/excalidraw/components/ToolButton";
+
 import type { RemoteExcalidrawElement } from "@excalidraw/excalidraw/data/reconcile";
 import type { RestoredDataState } from "@excalidraw/excalidraw/data/restore";
 import type {
@@ -138,8 +142,7 @@ import {
   localStorageQuotaExceededAtom,
 } from "./data/LocalData";
 import { isBrowserStorageStateNewer } from "./data/tabSync";
-import { Card } from "@excalidraw/excalidraw/components/Card";
-import { ToolButton } from "@excalidraw/excalidraw/components/ToolButton";
+
 import { GoogleAuthService } from "./data/googleAuth";
 import { GoogleDriveManager } from "./data/googleDrive";
 import { ShareDialog, shareDialogStateAtom } from "./share/ShareDialog";
@@ -392,6 +395,7 @@ const SaveToDriveCard: React.FC<{
   onError: (msg: string) => void;
 }> = ({ elements, appState, files, name, onSuccess, onError }) => {
   const [saving, setSaving] = useState(false);
+  const [fileName, setFileName] = useState(name || "Untitled");
 
   const handleSave = async () => {
     setSaving(true);
@@ -401,9 +405,14 @@ const SaveToDriveCard: React.FC<{
         await GoogleAuthService.signIn();
       }
       const content = serializeAsJSON(elements, appState, files, "local");
-      const fileName = `${name || "Untitled"}.excalidraw`;
-      const fileId = await GoogleDriveManager.createFile(fileName, content);
-      const driveFile: DriveBackedFile = { fileId, fileName };
+      const fileId = await GoogleDriveManager.createFile(
+        `${fileName || "Untitled"}.excalidraw`,
+        content,
+      );
+      const driveFile: DriveBackedFile = {
+        fileId,
+        fileName: `${fileName || "Untitled"}.excalidraw`,
+      };
       appJotaiStore.set(driveBackedFileAtom, driveFile);
       appJotaiStore.set(driveSyncStatusAtom, "saved");
       onSuccess();
@@ -425,10 +434,29 @@ const SaveToDriveCard: React.FC<{
       </div>
       <h2>{t("exportDialog.drive_title")}</h2>
       <div className="Card-details">{t("exportDialog.drive_details")}</div>
+      <input
+        type="text"
+        value={fileName}
+        onChange={(e) => setFileName(e.target.value)}
+        placeholder="File name"
+        style={{
+          width: "100%",
+          marginBottom: 8,
+          padding: "6px 8px",
+          border: "1px solid var(--color-border)",
+          borderRadius: 4,
+          fontSize: 13,
+          boxSizing: "border-box",
+        }}
+      />
       <ToolButton
         className="Card-button"
         type="button"
-        title={saving ? t("exportDialog.drive_saving") : t("exportDialog.drive_button")}
+        title={
+          saving
+            ? t("exportDialog.drive_saving")
+            : t("exportDialog.drive_button")
+        }
         aria-label={t("exportDialog.drive_button")}
         showAriaLabel={true}
         onClick={handleSave}
@@ -798,7 +826,10 @@ const ExcalidrawWrapper = () => {
     return appJotaiStore.sub(driveBackedFileAtom, () => {
       const val = appJotaiStore.get(driveBackedFileAtom);
       if (val) {
-        localStorage.setItem(STORAGE_KEYS.GDRIVE_BACKED_FILE, JSON.stringify(val));
+        localStorage.setItem(
+          STORAGE_KEYS.GDRIVE_BACKED_FILE,
+          JSON.stringify(val),
+        );
       } else {
         localStorage.removeItem(STORAGE_KEYS.GDRIVE_BACKED_FILE);
       }
@@ -1231,7 +1262,7 @@ const ExcalidrawWrapper = () => {
 
         <DriveStatusIndicator />
 
-        <JSONOpenDialog />
+        <JSONOpenDialog cancelDriveSave={driveSaveDebounced.cancel} />
 
         <CommandPalette
           customCommandPaletteItems={[

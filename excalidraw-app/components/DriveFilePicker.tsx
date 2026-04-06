@@ -1,15 +1,19 @@
 import React, { useEffect, useState } from "react";
+
 import { GoogleDriveManager, type DriveFile } from "../data/googleDrive";
-import { driveBackedFileAtom, driveSyncStatusAtom, appJotaiStore } from "../app-jotai";
+
+type DriveFileRef = { fileId: string; fileName: string };
 
 type Props = {
-  onFileLoaded: (elements: any, appState: any, files: any) => void;
+  cancelDriveSave: () => void;
+  onContentLoaded: (content: string, driveFile: DriveFileRef) => Promise<void>;
   onClose: () => void;
   onError: (message: string) => void;
 };
 
 export const DriveFilePicker: React.FC<Props> = ({
-  onFileLoaded,
+  cancelDriveSave,
+  onContentLoaded,
   onClose,
   onError,
 }) => {
@@ -31,14 +35,25 @@ export const DriveFilePicker: React.FC<Props> = ({
   }, [onError]);
 
   const handlePick = async (file: DriveFile) => {
+    cancelDriveSave(); // C3: cancel any pending auto-save before switching files
     setPicking(file.id);
     try {
       const content = await GoogleDriveManager.loadFile(file.id);
-      const parsed = JSON.parse(content);
-      const driveFile = { fileId: file.id, fileName: file.name };
-      appJotaiStore.set(driveBackedFileAtom, driveFile);
-      appJotaiStore.set(driveSyncStatusAtom, "saved");
-      onFileLoaded(parsed.elements ?? [], parsed.appState ?? {}, parsed.files ?? {});
+
+      // C4: validate JSON shape before handing off
+      try {
+        const parsed = JSON.parse(content);
+        if (!parsed.elements && !parsed.type) {
+          throw new Error("invalid shape");
+        }
+      } catch {
+        onError(
+          "This file appears to be corrupted or is not a valid Excalidraw file.",
+        );
+        return;
+      }
+
+      await onContentLoaded(content, { fileId: file.id, fileName: file.name }); // C2
       onClose();
     } catch (err: any) {
       onError(err.message);
@@ -48,7 +63,11 @@ export const DriveFilePicker: React.FC<Props> = ({
   };
 
   if (loading) {
-    return <p style={{ padding: 16, color: "var(--color-muted)" }}>Loading your Drive files…</p>;
+    return (
+      <p style={{ padding: 16, color: "var(--color-muted)" }}>
+        Loading your Drive files…
+      </p>
+    );
   }
 
   if (files.length === 0) {
@@ -79,7 +98,13 @@ export const DriveFilePicker: React.FC<Props> = ({
             }}
           >
             <strong>{file.name}</strong>
-            <span style={{ marginLeft: 8, color: "var(--color-muted)", fontSize: 11 }}>
+            <span
+              style={{
+                marginLeft: 8,
+                color: "var(--color-muted)",
+                fontSize: 11,
+              }}
+            >
               {new Date(file.modifiedTime).toLocaleDateString()}
             </span>
           </button>

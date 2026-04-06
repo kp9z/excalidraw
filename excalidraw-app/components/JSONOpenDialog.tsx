@@ -15,11 +15,13 @@ import { t } from "@excalidraw/excalidraw/i18n";
 import { CaptureUpdateAction } from "@excalidraw/excalidraw";
 import { openConfirmModal } from "@excalidraw/excalidraw/components/OverwriteConfirm/OverwriteConfirmState";
 import Trans from "@excalidraw/excalidraw/components/Trans";
-import { GoogleAuthService } from "../data/googleAuth";
-import { DriveFilePicker } from "./DriveFilePicker";
+import { loadFromBlob } from "@excalidraw/excalidraw/data/blob";
 
-import type { OrderedExcalidrawElement } from "@excalidraw/element/types";
-import type { BinaryFiles, UIAppState } from "@excalidraw/excalidraw/types";
+import type { UIAppState } from "@excalidraw/excalidraw/types";
+
+import { GoogleAuthService } from "../data/googleAuth";
+
+import { DriveFilePicker } from "./DriveFilePicker";
 
 // Simple Google Drive icon (G mark)
 const DriveIcon = (
@@ -29,7 +31,11 @@ const DriveIcon = (
   </svg>
 );
 
-export const JSONOpenDialog: React.FC = () => {
+type Props = {
+  cancelDriveSave: () => void;
+};
+
+export const JSONOpenDialog: React.FC<Props> = ({ cancelDriveSave }) => {
   const appState = useUIAppState();
   const setAppState = useExcalidrawSetAppState();
   const actionManager = useExcalidrawActionManager();
@@ -58,6 +64,7 @@ export const JSONOpenDialog: React.FC = () => {
       try {
         await GoogleAuthService.signIn();
       } catch (err: any) {
+        console.error("[Drive] signIn error:", err);
         if (err.message !== "Sign-in cancelled") {
           setDriveError(err.message);
         }
@@ -89,11 +96,19 @@ export const JSONOpenDialog: React.FC = () => {
     actionManager.executeAction(actionLoadScene);
   };
 
-  const handleFileLoaded = async (
-    loadedElements: OrderedExcalidrawElement[],
-    loadedAppState: Partial<UIAppState>,
-    files: BinaryFiles,
+  const handleDriveContentLoaded = async (
+    content: string,
+    _driveFile?: { fileId: string; fileName: string },
   ) => {
+    let data: Awaited<ReturnType<typeof loadFromBlob>>;
+    try {
+      const blob = new Blob([content], { type: "application/json" });
+      data = await loadFromBlob(blob, null, elements);
+    } catch (err: any) {
+      setDriveError(err.message);
+      return;
+    }
+
     if (
       elements.length > 0 &&
       !(await openConfirmModal({
@@ -111,13 +126,14 @@ export const JSONOpenDialog: React.FC = () => {
     ) {
       return;
     }
-    if (files && Object.keys(files).length > 0) {
-      excalidrawAPI?.addFiles(Object.values(files));
+
+    if (data.files && Object.keys(data.files).length > 0) {
+      excalidrawAPI?.addFiles(Object.values(data.files));
     }
     excalidrawAPI?.updateScene({
-      elements: loadedElements,
+      elements: data.elements,
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      appState: loadedAppState as any,
+      appState: data.appState as any,
       captureUpdate: CaptureUpdateAction.IMMEDIATELY,
     });
   };
@@ -130,14 +146,21 @@ export const JSONOpenDialog: React.FC = () => {
     <Dialog onCloseRequest={handleClose} title={t("buttons.openScene")}>
       {showDrivePicker ? (
         <DriveFilePicker
-          onFileLoaded={handleFileLoaded}
+          cancelDriveSave={cancelDriveSave}
+          onContentLoaded={handleDriveContentLoaded}
           onClose={handleClose}
           onError={setDriveError}
         />
       ) : (
         <div className="ExportDialog ExportDialog--json">
           {driveError && (
-            <p style={{ color: "var(--color-danger)", padding: "0 16px 8px", fontSize: 13 }}>
+            <p
+              style={{
+                color: "var(--color-danger)",
+                padding: "0 16px 8px",
+                fontSize: 13,
+              }}
+            >
               {driveError}
             </p>
           )}
@@ -158,7 +181,9 @@ export const JSONOpenDialog: React.FC = () => {
             <Card color="primary">
               <div className="Card-icon">{DriveIcon}</div>
               <h2>{t("openDialog.drive_title")}</h2>
-              <div className="Card-details">{t("openDialog.drive_details")}</div>
+              <div className="Card-details">
+                {t("openDialog.drive_details")}
+              </div>
               <ToolButton
                 className="Card-button"
                 type="button"
