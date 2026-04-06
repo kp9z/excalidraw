@@ -89,16 +89,33 @@ export const JSONOpenDialog: React.FC = () => {
     actionManager.executeAction(actionLoadScene);
   };
 
-  const handleFileLoaded = (
-    elements: OrderedExcalidrawElement[],
+  const handleFileLoaded = async (
+    loadedElements: OrderedExcalidrawElement[],
     loadedAppState: Partial<UIAppState>,
     files: BinaryFiles,
   ) => {
+    if (
+      elements.length > 0 &&
+      !(await openConfirmModal({
+        title: t("overwriteConfirm.modal.loadFromFile.title"),
+        actionLabel: t("overwriteConfirm.modal.loadFromFile.button"),
+        color: "warning",
+        description: (
+          <Trans
+            i18nKey="overwriteConfirm.modal.loadFromFile.description"
+            bold={(text) => <strong>{text}</strong>}
+            br={() => <br />}
+          />
+        ),
+      }))
+    ) {
+      return;
+    }
     if (files && Object.keys(files).length > 0) {
       excalidrawAPI?.addFiles(Object.values(files));
     }
     excalidrawAPI?.updateScene({
-      elements,
+      elements: loadedElements,
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       appState: loadedAppState as any,
       captureUpdate: CaptureUpdateAction.IMMEDIATELY,
