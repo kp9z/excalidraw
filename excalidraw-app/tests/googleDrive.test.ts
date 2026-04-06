@@ -44,7 +44,10 @@ describe("GoogleDriveManager.createFile", () => {
       }),
     );
 
-    const id = await GoogleDriveManager.createFile("test.excalidraw", '{"elements":[]}');
+    const id = await GoogleDriveManager.createFile(
+      "test.excalidraw",
+      '{"elements":[]}',
+    );
     expect(id).toBe("file-abc-123");
 
     const [url, options] = (fetch as any).mock.calls[0];
@@ -61,10 +64,7 @@ describe("GoogleDriveManager.updateFile", () => {
   it("PATCHes the file content", async () => {
     const { GoogleDriveManager } = await import("../data/googleDrive");
 
-    vi.stubGlobal(
-      "fetch",
-      vi.fn().mockResolvedValueOnce({ ok: true }),
-    );
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValueOnce({ ok: true }));
 
     await GoogleDriveManager.updateFile("file-abc-123", '{"elements":[1]}');
     const [url, options] = (fetch as any).mock.calls[0];
@@ -80,9 +80,9 @@ describe("GoogleDriveManager.updateFile", () => {
       vi.fn().mockResolvedValueOnce({ ok: false, status: 404 }),
     );
 
-    await expect(
-      GoogleDriveManager.updateFile("gone", "data"),
-    ).rejects.toThrow("FILE_NOT_FOUND");
+    await expect(GoogleDriveManager.updateFile("gone", "data")).rejects.toThrow(
+      "FILE_NOT_FOUND",
+    );
   });
 });
 
@@ -114,7 +114,11 @@ describe("GoogleDriveManager.listFiles", () => {
     const { GoogleDriveManager } = await import("../data/googleDrive");
 
     const mockFiles = [
-      { id: "f1", name: "diagram.excalidraw", modifiedTime: "2026-04-01T00:00:00Z" },
+      {
+        id: "f1",
+        name: "diagram.excalidraw",
+        modifiedTime: "2026-04-01T00:00:00Z",
+      },
     ];
 
     vi.stubGlobal(
@@ -146,7 +150,58 @@ describe("driveRequest 401 handling", () => {
       vi.fn().mockResolvedValueOnce({ ok: false, status: 401 }),
     );
 
-    await expect(GoogleDriveManager.loadFile("any-id")).rejects.toThrow("UNAUTHORIZED");
+    await expect(GoogleDriveManager.loadFile("any-id")).rejects.toThrow(
+      "UNAUTHORIZED",
+    );
     expect(GoogleAuthService.clearTokens).toHaveBeenCalled();
+  });
+});
+
+describe("H3 — driveRequest timeout", () => {
+  beforeEach(() => vi.resetAllMocks());
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.useRealTimers();
+  });
+
+  it("throws DRIVE_TIMEOUT when fetch hangs past 15 seconds", async () => {
+    vi.useFakeTimers();
+    const { GoogleDriveManager } = await import("../data/googleDrive");
+
+    // fetch that respects the AbortSignal
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockImplementation((_url: string, options: RequestInit) => {
+        return new Promise((_resolve, reject) => {
+          options?.signal?.addEventListener("abort", () => {
+            const err = new Error("The operation was aborted.");
+            err.name = "AbortError";
+            reject(err);
+          });
+        });
+      }),
+    );
+
+    const promise = GoogleDriveManager.loadFile("file-id");
+    await vi.advanceTimersByTimeAsync(15_001);
+    await expect(promise).rejects.toThrow("DRIVE_TIMEOUT");
+  });
+
+  it("resolves normally and does not leave a dangling timeout", async () => {
+    const { GoogleDriveManager } = await import("../data/googleDrive");
+    const clearTimeoutSpy = vi.spyOn(globalThis, "clearTimeout");
+
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue({
+        ok: true,
+        text: async () => '{"elements":[]}',
+      }),
+    );
+
+    await expect(GoogleDriveManager.loadFile("file-id")).resolves.toBe(
+      '{"elements":[]}',
+    );
+    expect(clearTimeoutSpy).toHaveBeenCalled();
   });
 });
