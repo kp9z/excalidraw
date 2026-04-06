@@ -730,6 +730,10 @@ const ExcalidrawWrapper = () => {
   );
 
   useEffect(() => {
+    return () => driveSaveDebounced.cancel();
+  }, [driveSaveDebounced]);
+
+  useEffect(() => {
     return appJotaiStore.sub(driveBackedFileAtom, () => {
       const val = appJotaiStore.get(driveBackedFileAtom);
       if (val) {
@@ -748,8 +752,8 @@ const ExcalidrawWrapper = () => {
           "Your drawing hasn't synced to Google Drive. Changes are saved locally.";
       }
     };
-    window.addEventListener("beforeunload", handler);
-    return () => window.removeEventListener("beforeunload", handler);
+    window.addEventListener(EVENT.BEFORE_UNLOAD, handler);
+    return () => window.removeEventListener(EVENT.BEFORE_UNLOAD, handler);
   }, []);
 
   const onChange = (
