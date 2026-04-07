@@ -470,6 +470,8 @@ const ExcalidrawWrapper = () => {
   const excalidrawAPI = useExcalidrawAPI();
 
   const [errorMessage, setErrorMessage] = useState("");
+  const notifyRef = useRef<(msg: string) => void>(() => {});
+  notifyRef.current = setErrorMessage;
   const isCollabDisabled = isRunningInIframe();
 
   const { editorTheme, appTheme, setAppTheme } = useHandleAppTheme();
@@ -808,6 +810,10 @@ const ExcalidrawWrapper = () => {
                 };
                 appJotaiStore.set(driveBackedFileAtom, newDriveFile);
                 appJotaiStore.set(driveSyncStatusAtom, "saved");
+                // H6: surface the silent recovery so the user isn't surprised
+                notifyRef.current(
+                  `Your Drive file "${driveFile.fileName}" was deleted externally. A new copy has been created.`,
+                );
               } catch {
                 appJotaiStore.set(driveSyncStatusAtom, "out-of-sync");
               }
