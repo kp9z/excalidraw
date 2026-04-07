@@ -7,12 +7,14 @@ The sync state is already tracked precisely in `driveSyncStatusAtom` (`"idle" | 
 ## Goals / Non-Goals
 
 **Goals:**
+
 - Eliminate the false-alarm modal when Drive has the latest content (`status === "saved"`)
 - Preserve the warning when data loss is actually possible (`driveBackedFile === null` or `out-of-sync`)
 - Add a Save to Drive escape hatch in the modal for the `null` case — matching the existing `SaveToDisk` / `ExportToImage` action pattern
 - Handle the `"saving"` in-flight case gracefully (wait, then proceed)
 
 **Non-Goals:**
+
 - Changing the modal for local file opens (`handleOpenFile`) — that path has no Drive backup and the warning is still valid
 - Modifying the `OverwriteConfirmDialog` itself or its state machine
 - Adding i18n strings for the `out-of-sync` variant in this change (use the existing `loadFromFile` strings with a note appended)
@@ -23,13 +25,13 @@ The sync state is already tracked precisely in `driveSyncStatusAtom` (`"idle" | 
 
 `handleDriveContentLoaded` is an async callback — not a render path. Reading `driveBackedFileAtom` and `driveSyncStatusAtom` via `appJotaiStore.get()` is the right pattern here (same as the existing save logic in `App.tsx`). No hook refactor needed.
 
-*Alternative considered*: Pass sync state as props into `JSONOpenDialog`. Rejected — it creates prop drilling and stale-closure risk in the async callback.
+_Alternative considered_: Pass sync state as props into `JSONOpenDialog`. Rejected — it creates prop drilling and stale-closure risk in the async callback.
 
 ### D2: Wait for `"saving"` by polling the atom
 
 When status is `"saving"`, the save is in flight (up to 15s timeout). Rather than showing a spinner UI or blocking the picker, poll `driveSyncStatusAtom` with a short interval until it resolves to `"saved"` or `"out-of-sync"`, then branch. Cap the wait at the Drive request timeout (15s) to avoid hanging indefinitely.
 
-*Alternative considered*: Subscribe to the atom with `appJotaiStore.sub()`. Viable but more complex for a one-shot wait; polling with `setTimeout` is simpler and the interval is short.
+_Alternative considered_: Subscribe to the atom with `appJotaiStore.sub()`. Viable but more complex for a one-shot wait; polling with `setTimeout` is simpler and the interval is short.
 
 ### D3: Add `SaveToDrive` as an `OverwriteConfirmDialog.Action` in `App.tsx`
 
@@ -37,7 +39,7 @@ The `OverwriteConfirmDialog.Actions` slot in `App.tsx` (lines 1242–1260) is th
 
 The component triggers the existing "Save new file to Drive" flow (same as `AppMainMenu`'s Save to Drive button) and closes the confirm dialog on success.
 
-*Alternative considered*: Adding `SaveToDrive` to `OverwriteConfirmActions.tsx` in the core package. Rejected — Drive is app-layer concern; core package has no Drive dependency.
+_Alternative considered_: Adding `SaveToDrive` to `OverwriteConfirmActions.tsx` in the core package. Rejected — Drive is app-layer concern; core package has no Drive dependency.
 
 ### D4: `out-of-sync` reuses the existing modal with a note
 

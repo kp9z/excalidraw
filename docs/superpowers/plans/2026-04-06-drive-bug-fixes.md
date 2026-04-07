@@ -13,7 +13,7 @@
 ## File Map
 
 | File | Changes |
-|------|---------|
+| --- | --- |
 | `excalidraw-app/data/googleDrive.ts` | H3: wrap `driveRequest` with 15s AbortController timeout |
 | `excalidraw-app/data/googleAuth.ts` | H2: singleton `_refreshPromise`; H5: `handleOAuthCallback` posts error, `signIn` handles it |
 | `excalidraw-app/components/DriveFilePicker.tsx` | C2: remove atom sets; C3: add `cancelDriveSave` prop; C4: JSON validate |
@@ -31,6 +31,7 @@
 ## Task 1: H3 — Fetch timeout in `driveRequest`
 
 **Files:**
+
 - Modify: `excalidraw-app/data/googleDrive.ts:7-24`
 - Test: `excalidraw-app/tests/googleDrive.test.ts`
 
@@ -152,6 +153,7 @@ git commit -m "fix(drive): add 15s AbortController timeout to driveRequest (H3)"
 ## Task 2: H2 — Singleton refresh promise
 
 **Files:**
+
 - Modify: `excalidraw-app/data/googleAuth.ts:92-97`
 - Test: `excalidraw-app/tests/googleAuth.test.ts`
 
@@ -256,6 +258,7 @@ git commit -m "fix(drive): deduplicate concurrent token refreshes with singleton
 ## Task 3: H5 — OAuth error forwarding
 
 **Files:**
+
 - Modify: `excalidraw-app/data/googleAuth.ts:165-193, 240-254`
 - Test: `excalidraw-app/tests/googleAuth.test.ts`
 
@@ -396,9 +399,7 @@ const onMessage = async (event: MessageEvent) => {
     clearInterval(pollTimer);
     popup?.close();
     reject(
-      new Error(
-        event.data.description ?? event.data.error ?? "Sign-in failed",
-      ),
+      new Error(event.data.description ?? event.data.error ?? "Sign-in failed"),
     );
     return;
   }
@@ -439,6 +440,7 @@ git commit -m "fix(drive): forward OAuth error params from popup to opener (H5)"
 ## Task 4: C3 + C4 — Cancel debounce + JSON validation in `DriveFilePicker`
 
 **Files:**
+
 - Modify: `excalidraw-app/components/DriveFilePicker.tsx`
 - Create: `excalidraw-app/tests/DriveFilePicker.test.tsx`
 
@@ -456,9 +458,15 @@ const localStorageMock = (() => {
   let store: Record<string, string> = {};
   return {
     getItem: (key: string) => store[key] ?? null,
-    setItem: (key: string, value: string) => { store[key] = String(value); },
-    removeItem: (key: string) => { delete store[key]; },
-    clear: () => { store = {}; },
+    setItem: (key: string, value: string) => {
+      store[key] = String(value);
+    },
+    removeItem: (key: string) => {
+      delete store[key];
+    },
+    clear: () => {
+      store = {};
+    },
   };
 })();
 Object.defineProperty(globalThis, "localStorage", {
@@ -469,7 +477,11 @@ Object.defineProperty(globalThis, "localStorage", {
 vi.mock("../data/googleDrive", () => ({
   GoogleDriveManager: {
     listFiles: vi.fn().mockResolvedValue([
-      { id: "f1", name: "diagram.excalidraw", modifiedTime: "2026-04-01T00:00:00Z" },
+      {
+        id: "f1",
+        name: "diagram.excalidraw",
+        modifiedTime: "2026-04-01T00:00:00Z",
+      },
     ]),
     loadFile: vi.fn(),
   },
@@ -481,12 +493,14 @@ vi.mock("../app-jotai", () => ({
   appJotaiStore: { set: vi.fn(), get: vi.fn() },
 }));
 
-async function renderPicker(overrides: {
-  onContentLoaded?: jest.Mock;
-  onClose?: jest.Mock;
-  onError?: jest.Mock;
-  cancelDriveSave?: jest.Mock;
-} = {}) {
+async function renderPicker(
+  overrides: {
+    onContentLoaded?: jest.Mock;
+    onClose?: jest.Mock;
+    onError?: jest.Mock;
+    cancelDriveSave?: jest.Mock;
+  } = {},
+) {
   const { DriveFilePicker } = await import("../components/DriveFilePicker");
   const { GoogleDriveManager } = await import("../data/googleDrive");
   const props = {
@@ -715,6 +729,7 @@ git commit -m "fix(drive): cancel pending save and validate JSON on file pick (C
 ## Task 5: C2 — Atom updates after `updateScene` in `JSONOpenDialog`
 
 **Files:**
+
 - Modify: `excalidraw-app/components/JSONOpenDialog.tsx:95-132, 141`
 - Test: `excalidraw-app/tests/DriveFilePicker.test.tsx` (add test)
 
@@ -736,9 +751,7 @@ describe("C2 — DriveFilePicker does not set atoms directly", () => {
     fireEvent.click(screen.getByText("diagram.excalidraw"));
 
     await waitFor(() =>
-      expect(
-        (vi.mocked(appJotaiStore).set as any).mock.calls.length,
-      ).toBe(0),
+      expect((vi.mocked(appJotaiStore).set as any).mock.calls.length).toBe(0),
     );
   });
 });
@@ -863,6 +876,7 @@ git commit -m "fix(drive): set Drive atoms only after updateScene succeeds (C2)"
 ## Task 6: C1 — Retry with live scene content
 
 **Files:**
+
 - Modify: `excalidraw-app/components/DriveStatusIndicator.tsx`
 - Modify: `excalidraw-app/App.tsx`
 - Create: `excalidraw-app/tests/DriveStatusIndicator.test.tsx`
@@ -880,9 +894,15 @@ const localStorageMock = (() => {
   let store: Record<string, string> = {};
   return {
     getItem: (key: string) => store[key] ?? null,
-    setItem: (key: string, value: string) => { store[key] = String(value); },
-    removeItem: (key: string) => { delete store[key]; },
-    clear: () => { store = {}; },
+    setItem: (key: string, value: string) => {
+      store[key] = String(value);
+    },
+    removeItem: (key: string) => {
+      delete store[key];
+    },
+    clear: () => {
+      store = {};
+    },
   };
 })();
 Object.defineProperty(globalThis, "localStorage", {
@@ -1112,6 +1132,7 @@ git commit -m "fix(drive): retry uses live scene content instead of stale cached
 ## Task 7: H4 — Cancel debounce on sign-out
 
 **Files:**
+
 - Modify: `excalidraw-app/components/AppMainMenu.tsx`
 - Modify: `excalidraw-app/App.tsx`
 
@@ -1122,6 +1143,7 @@ No new test file needed — this is a one-line ordering fix. The behavior is: th
 In `excalidraw-app/components/AppMainMenu.tsx`, add `cancelDriveSave` to the props type and call it first in `handleSignOut`:
 
 **Props type** (replace the existing props interface):
+
 ```ts
 export const AppMainMenu: React.FC<{
   onCollabDialogOpen: () => any;
@@ -1135,6 +1157,7 @@ export const AppMainMenu: React.FC<{
 ```
 
 **`handleSignOut`** (replace existing):
+
 ```ts
 const handleSignOut = useCallback(() => {
   props.cancelDriveSave(); // H4: cancel before mutating any state
@@ -1182,9 +1205,11 @@ git commit -m "fix(drive): cancel pending debounced save on sign-out (H4)"
 ## Task 8: H1 — Expanded `beforeUnload` guard
 
 **Files:**
+
 - Modify: `excalidraw-app/App.tsx:777-849`
 
 The `beforeUnload` guard currently only fires on `"out-of-sync"`. Two new cases to cover:
+
 - **`"saving"`** — request is in-flight; closing the tab would abort it
 - **pending debounce** — user typed within the last 2s but the save hasn't fired yet
 
@@ -1279,6 +1304,7 @@ git commit -m "fix(drive): warn on tab close when save is in-flight or pending (
 ## Task 9: H6 — Notify user on silent file recreation
 
 **Files:**
+
 - Modify: `excalidraw-app/App.tsx:795-810`
 
 When `updateFile` gets a 404, the code silently auto-creates a new file. The user needs to know their original file's revision history is gone.
@@ -1363,18 +1389,18 @@ git commit -m "fix(drive): notify user when deleted Drive file is silently recre
 
 ### Spec coverage check
 
-| Spec requirement | Task |
-|------------------|------|
-| H3 — fetch timeout | Task 1 |
-| H2 — singleton refresh | Task 2 |
-| H5 — OAuth error forwarding | Task 3 |
-| C3 — cancel debounce on pick | Task 4 |
-| C4 — JSON validation | Task 4 |
-| C2 — atoms after updateScene | Task 5 |
-| C1 — retry with live content | Task 6 |
-| H4 — cancel debounce on sign-out | Task 7 |
+| Spec requirement                       | Task   |
+| -------------------------------------- | ------ |
+| H3 — fetch timeout                     | Task 1 |
+| H2 — singleton refresh                 | Task 2 |
+| H5 — OAuth error forwarding            | Task 3 |
+| C3 — cancel debounce on pick           | Task 4 |
+| C4 — JSON validation                   | Task 4 |
+| C2 — atoms after updateScene           | Task 5 |
+| C1 — retry with live content           | Task 6 |
+| H4 — cancel debounce on sign-out       | Task 7 |
 | H1 — beforeUnload for saving + pending | Task 8 |
-| H6 — notify on file recreation | Task 9 |
+| H6 — notify on file recreation         | Task 9 |
 
 All 10 spec requirements covered. ✓
 

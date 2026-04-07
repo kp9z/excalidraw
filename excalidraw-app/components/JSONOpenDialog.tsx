@@ -17,8 +17,6 @@ import { openConfirmModal } from "@excalidraw/excalidraw/components/OverwriteCon
 import Trans from "@excalidraw/excalidraw/components/Trans";
 import { loadFromBlob } from "@excalidraw/excalidraw/data/blob";
 
-import type { UIAppState } from "@excalidraw/excalidraw/types";
-
 import {
   appJotaiStore,
   driveBackedFileAtom,
@@ -149,8 +147,7 @@ export const JSONOpenDialog: React.FC<Props> = ({ cancelDriveSave }) => {
       const description =
         syncStatus === "out-of-sync" ? (
           <>
-            <strong>Your last changes couldn&apos;t be saved to Drive.</strong>
-            {" "}
+            <strong>Your last changes couldn&apos;t be saved to Drive.</strong>{" "}
             <Trans
               i18nKey="overwriteConfirm.modal.loadFromFile.description"
               bold={(text) => <strong>{text}</strong>}

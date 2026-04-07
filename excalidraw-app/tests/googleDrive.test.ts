@@ -45,7 +45,8 @@ describe("GoogleDriveManager.createFile", () => {
 
     vi.stubGlobal(
       "fetch",
-      vi.fn()
+      vi
+        .fn()
         // getOrCreateFolder: search returns existing folder
         .mockResolvedValueOnce({
           ok: true,
@@ -138,7 +139,8 @@ describe("GoogleDriveManager.listFiles", () => {
 
     vi.stubGlobal(
       "fetch",
-      vi.fn()
+      vi
+        .fn()
         // getOrCreateFolder: search returns existing folder
         .mockResolvedValueOnce({
           ok: true,

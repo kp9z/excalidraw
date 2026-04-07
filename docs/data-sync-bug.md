@@ -10,22 +10,22 @@ A thorough read of the Google Drive integration across `App.tsx`, `app-jotai.ts`
 
 ## Quick Reference
 
-| ID  | Severity | Issue | Files |
-|-----|----------|-------|-------|
-| C1  | Critical | Retry sends stale cached content, not current scene | `DriveStatusIndicator.tsx`, `App.tsx` |
-| C2  | Critical | Status set to "saved" before scene update succeeds | `DriveFilePicker.tsx`, `JSONOpenDialog.tsx` |
-| C3  | Critical | Stale debounce overwrites newly-picked Drive file | `DriveFilePicker.tsx`, `App.tsx` |
-| C4  | Critical | No JSON validation when loading Drive file | `DriveFilePicker.tsx` |
-| H1  | High | `beforeUnload` misses saves in-flight or pending | `App.tsx` |
-| H2  | High | Concurrent token refreshes — thundering herd | `googleAuth.ts` |
-| H3  | High | No fetch timeout — status stuck at "saving" forever | `googleDrive.ts`, `App.tsx` |
-| H4  | High | Sign-out doesn't cancel pending debounced save | `AppMainMenu.tsx`, `App.tsx` |
-| H5  | High | OAuth error params ignored in callback | `googleAuth.ts` |
-| H6  | High | FILE_NOT_FOUND silently creates new file — no notification | `App.tsx` |
-| M1  | Medium | `listFiles()` truncates at 100 files silently | `googleDrive.ts` |
-| M2  | Medium | Retry button not disabled during retry — concurrent requests | `DriveStatusIndicator.tsx` |
-| M3  | Medium | `getOrCreateFolder()` called on every operation — no cache | `googleDrive.ts` |
-| M4  | Medium | Multi-tab last-write-wins — no conflict detection | `googleDrive.ts` |
+| ID | Severity | Issue | Files |
+| --- | --- | --- | --- |
+| C1 | Critical | Retry sends stale cached content, not current scene | `DriveStatusIndicator.tsx`, `App.tsx` |
+| C2 | Critical | Status set to "saved" before scene update succeeds | `DriveFilePicker.tsx`, `JSONOpenDialog.tsx` |
+| C3 | Critical | Stale debounce overwrites newly-picked Drive file | `DriveFilePicker.tsx`, `App.tsx` |
+| C4 | Critical | No JSON validation when loading Drive file | `DriveFilePicker.tsx` |
+| H1 | High | `beforeUnload` misses saves in-flight or pending | `App.tsx` |
+| H2 | High | Concurrent token refreshes — thundering herd | `googleAuth.ts` |
+| H3 | High | No fetch timeout — status stuck at "saving" forever | `googleDrive.ts`, `App.tsx` |
+| H4 | High | Sign-out doesn't cancel pending debounced save | `AppMainMenu.tsx`, `App.tsx` |
+| H5 | High | OAuth error params ignored in callback | `googleAuth.ts` |
+| H6 | High | FILE_NOT_FOUND silently creates new file — no notification | `App.tsx` |
+| M1 | Medium | `listFiles()` truncates at 100 files silently | `googleDrive.ts` |
+| M2 | Medium | Retry button not disabled during retry — concurrent requests | `DriveStatusIndicator.tsx` |
+| M3 | Medium | `getOrCreateFolder()` called on every operation — no cache | `googleDrive.ts` |
+| M4 | Medium | Multi-tab last-write-wins — no conflict detection | `googleDrive.ts` |
 
 ---
 
@@ -38,6 +38,7 @@ A thorough read of the Google Drive integration across `App.tsx`, `app-jotai.ts`
 **Mechanism:** On every attempted save (`driveSaveDebounced`), the serialized JSON is written to `driveLastContentAtom`. When the user clicks Retry, `DriveStatusIndicator.handleRetry()` reads from that atom and sends it to `updateFile()`. If the user made further edits between the failed save and the retry click, those newer edits are silently discarded on Drive — the user sees "Saved" but Drive has old content.
 
 **Repro:**
+
 1. Open a Drive-backed file. Make edits (save starts).
 2. Kill the network. Edits fail → status "out-of-sync".
 3. Make more edits (these are now newer than the cached atom).
@@ -53,13 +54,14 @@ A thorough read of the Google Drive integration across `App.tsx`, `app-jotai.ts`
 **Files:** `excalidraw-app/components/DriveFilePicker.tsx` (~line 43–45), `excalidraw-app/components/JSONOpenDialog.tsx` (~line 95–132)
 
 **Mechanism:** In `DriveFilePicker.handlePick()`:
+
 1. `driveBackedFileAtom` is set to the new `{fileId, fileName}`.
 2. `driveSyncStatusAtom` is immediately set to `"saved"`.
 3. Then `onContentLoaded(content)` is called.
 
-If `loadFromBlob()` or `excalidrawAPI.updateScene()` in `handleDriveContentLoaded` throws (corrupted JSON, element migration failure, etc.), the canvas never updates — but atoms already report `"saved"` pointing at the new file. Auto-save will then push the *old canvas content* into the newly-pointed Drive file on the next edit.
+If `loadFromBlob()` or `excalidrawAPI.updateScene()` in `handleDriveContentLoaded` throws (corrupted JSON, element migration failure, etc.), the canvas never updates — but atoms already report `"saved"` pointing at the new file. Auto-save will then push the _old canvas content_ into the newly-pointed Drive file on the next edit.
 
-**Fix:** Move the atom updates to *after* `updateScene()` completes successfully, inside `handleDriveContentLoaded` in `JSONOpenDialog.tsx`. Pass `{fileId, fileName}` through the callback rather than setting atoms directly in `DriveFilePicker`.
+**Fix:** Move the atom updates to _after_ `updateScene()` completes successfully, inside `handleDriveContentLoaded` in `JSONOpenDialog.tsx`. Pass `{fileId, fileName}` through the callback rather than setting atoms directly in `DriveFilePicker`.
 
 ---
 
@@ -143,7 +145,7 @@ async getAccessToken(): Promise<string> {
 Sign-out order: `clearTokens()` → reset `driveBackedFileAtom` → reset `driveSyncStatusAtom`. But `driveSaveDebounced` may have a pending call. When it fires post-sign-out:
 
 1. `driveBackedFileAtom` is null — save is a no-op in the happy path.
-2. If the timing is bad and `driveBackedFileAtom` was cleared *after* the debounce read it (rare but possible with concurrent state reads), `updateFile()` fires, fails with UNAUTHORIZED, and `driveSyncStatusAtom` gets set to `"out-of-sync"` even though the user is now signed out.
+2. If the timing is bad and `driveBackedFileAtom` was cleared _after_ the debounce read it (rare but possible with concurrent state reads), `updateFile()` fires, fails with UNAUTHORIZED, and `driveSyncStatusAtom` gets set to `"out-of-sync"` even though the user is now signed out.
 
 **Fix:** Sign-out handler should call `driveSaveDebounced.cancel()` as the first action before any atom or token mutation.
 
@@ -161,8 +163,12 @@ When the user denies Google access, Google redirects to the callback URL with `?
 const error = params.get("error");
 if (error) {
   window.opener?.postMessage(
-    { type: "gdrive-auth-error", error, description: params.get("error_description") },
-    window.location.origin
+    {
+      type: "gdrive-auth-error",
+      error,
+      description: params.get("error_description"),
+    },
+    window.location.origin,
   );
   window.close();
   return;

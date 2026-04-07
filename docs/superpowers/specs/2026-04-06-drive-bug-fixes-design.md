@@ -8,8 +8,7 @@ issues-fixed: C1, C2, C3, C4, H1, H2, H3, H4, H5, H6
 
 # Drive Save/Load Bug Fixes
 
-Fix all Critical (C1–C4) and High (H1–H6) issues from `docs/data-sync-bug.md` in a single PR.
-Medium issues (M1–M4) are deferred. No new abstractions beyond what each fix strictly requires.
+Fix all Critical (C1–C4) and High (H1–H6) issues from `docs/data-sync-bug.md` in a single PR. Medium issues (M1–M4) are deferred. No new abstractions beyond what each fix strictly requires.
 
 ---
 
@@ -18,7 +17,7 @@ Medium issues (M1–M4) are deferred. No new abstractions beyond what each fix s
 10 targeted fixes across 6 files:
 
 | Fix | File |
-|-----|------|
+| --- | --- |
 | H3 — fetch timeout | `data/googleDrive.ts` |
 | H2 — refresh lock | `data/googleAuth.ts` |
 | H5 — OAuth error forwarding | `data/googleAuth.ts` |
@@ -36,11 +35,13 @@ Medium issues (M1–M4) are deferred. No new abstractions beyond what each fix s
 
 ### H3 — Fetch timeout (`data/googleDrive.ts`)
 
-Wrap `driveRequest()` with a 15-second `AbortController`. On abort, throw `"DRIVE_TIMEOUT"` so
-the caller's catch sets status to `"out-of-sync"` instead of hanging forever.
+Wrap `driveRequest()` with a 15-second `AbortController`. On abort, throw `"DRIVE_TIMEOUT"` so the caller's catch sets status to `"out-of-sync"` instead of hanging forever.
 
 ```ts
-async function driveRequest(url: string, options: RequestInit = {}): Promise<Response> {
+async function driveRequest(
+  url: string,
+  options: RequestInit = {},
+): Promise<Response> {
   const token = await GoogleAuthService.getAccessToken();
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 15_000);
@@ -68,8 +69,7 @@ async function driveRequest(url: string, options: RequestInit = {}): Promise<Res
 
 ### H2 — Singleton refresh promise (`data/googleAuth.ts`)
 
-Module-level `_refreshPromise` variable ensures concurrent `getAccessToken()` calls share one
-in-flight refresh instead of hammering the token endpoint.
+Module-level `_refreshPromise` variable ensures concurrent `getAccessToken()` calls share one in-flight refresh instead of hammering the token endpoint.
 
 ```ts
 let _refreshPromise: Promise<string> | null = null;
@@ -90,8 +90,7 @@ async getAccessToken(): Promise<string> {
 
 ### H5 — OAuth error forwarding (`data/googleAuth.ts`)
 
-`handleOAuthCallback()` currently ignores `?error` params from Google (e.g. user denies access).
-Read the error first and post it back to the opener before falling through to the code path.
+`handleOAuthCallback()` currently ignores `?error` params from Google (e.g. user denies access). Read the error first and post it back to the opener before falling through to the code path.
 
 ```ts
 handleOAuthCallback(): void {
@@ -120,7 +119,9 @@ if (event.data?.type === "gdrive-auth-error") {
   window.removeEventListener("message", onMessage);
   clearInterval(pollTimer);
   popup?.close();
-  reject(new Error(event.data.description ?? event.data.error ?? "Sign-in failed"));
+  reject(
+    new Error(event.data.description ?? event.data.error ?? "Sign-in failed"),
+  );
   return;
 }
 ```
@@ -130,13 +131,15 @@ if (event.data?.type === "gdrive-auth-error") {
 ### C3 + C2 + C4 — File pick fixes (`components/DriveFilePicker.tsx`)
 
 **Props changes:**
+
 - Add `cancelDriveSave: () => void` — called at the top of `handlePick` (C3)
 - Change `onContentLoaded` signature: `(content: string, driveFile: { fileId: string; fileName: string }) => Promise<void>` — caller is now responsible for setting atoms (C2)
 
 **`handlePick` new shape:**
+
 ```ts
 const handlePick = async (file: DriveFile) => {
-  cancelDriveSave();                              // C3: flush stale pending save
+  cancelDriveSave(); // C3: flush stale pending save
   setPicking(file.id);
   try {
     const content = await GoogleDriveManager.loadFile(file.id);
@@ -146,7 +149,9 @@ const handlePick = async (file: DriveFile) => {
       const parsed = JSON.parse(content);
       if (!parsed.elements && !parsed.type) throw new Error("invalid");
     } catch {
-      onError("This file appears to be corrupted or is not a valid Excalidraw file.");
+      onError(
+        "This file appears to be corrupted or is not a valid Excalidraw file.",
+      );
       return;
     }
 
@@ -164,8 +169,7 @@ const handlePick = async (file: DriveFile) => {
 
 ### C2 — Atom updates after updateScene (`components/JSONOpenDialog.tsx`)
 
-Update `handleDriveContentLoaded` signature to accept `(content: string, driveFile: DriveBackedFile)`.
-Set atoms **only after** `updateScene()` completes successfully:
+Update `handleDriveContentLoaded` signature to accept `(content: string, driveFile: DriveBackedFile)`. Set atoms **only after** `updateScene()` completes successfully:
 
 ```ts
 const handleDriveContentLoaded = async (
@@ -199,9 +203,7 @@ const handleDriveContentLoaded = async (
 
 ### C1 — Retry with live scene content (`components/DriveStatusIndicator.tsx` + `App.tsx`)
 
-**`DriveStatusIndicator`** receives a `getContent: () => string` prop. `handleRetry` calls it instead
-of reading from `driveLastContentAtom`. The `driveLastContentAtom` import and usage are removed
-from this component.
+**`DriveStatusIndicator`** receives a `getContent: () => string` prop. `handleRetry` calls it instead of reading from `driveLastContentAtom`. The `driveLastContentAtom` import and usage are removed from this component.
 
 ```ts
 // DriveStatusIndicator.tsx
@@ -212,7 +214,7 @@ const handleRetry = async () => {
   if (!file) return;
   appJotaiStore.set(driveSyncStatusAtom, "saving");
   try {
-    const content = getContent();    // live scene, not cached atom
+    const content = getContent(); // live scene, not cached atom
     await GoogleDriveManager.updateFile(file.fileId, content);
     appJotaiStore.set(driveSyncStatusAtom, "saved");
   } catch {
@@ -243,12 +245,11 @@ const getContent = useCallback((): string => {
 
 ### H4 — Cancel debounce on sign-out (`components/AppMainMenu.tsx` + `App.tsx`)
 
-`AppMainMenu` receives a `cancelDriveSave: () => void` prop. `handleSignOut` calls it **first**,
-before any token or atom mutation, to prevent a post-sign-out debounce firing with a null file.
+`AppMainMenu` receives a `cancelDriveSave: () => void` prop. `handleSignOut` calls it **first**, before any token or atom mutation, to prevent a post-sign-out debounce firing with a null file.
 
 ```ts
 const handleSignOut = useCallback(() => {
-  cancelDriveSave();                          // H4: flush before clearing state
+  cancelDriveSave(); // H4: flush before clearing state
   GoogleAuthService.signOut();
   appJotaiStore.set(driveBackedFileAtom, null);
   appJotaiStore.set(driveSyncStatusAtom, "idle");
@@ -263,11 +264,9 @@ const handleSignOut = useCallback(() => {
 
 ### H1 — Expanded beforeUnload guard (`App.tsx`)
 
-The current guard fires only on `"out-of-sync"`. Expand to cover `"saving"` (in-flight request)
-and a pending debounce (user just typed, 2s hasn't elapsed yet).
+The current guard fires only on `"out-of-sync"`. Expand to cover `"saving"` (in-flight request) and a pending debounce (user just typed, 2s hasn't elapsed yet).
 
-Lodash's debounced function exposes `.pending()` which returns `true` if a call is scheduled but
-hasn't fired yet. Use this to detect the pending-debounce case:
+Lodash's debounced function exposes `.pending()` which returns `true` if a call is scheduled but hasn't fired yet. Use this to detect the pending-debounce case:
 
 ```ts
 const handler = (event: BeforeUnloadEvent) => {
@@ -275,7 +274,9 @@ const handler = (event: BeforeUnloadEvent) => {
   const hasDriveFile = !!appJotaiStore.get(driveBackedFileAtom);
   if (
     hasDriveFile &&
-    (status === "out-of-sync" || status === "saving" || driveSaveDebounced.pending())
+    (status === "out-of-sync" ||
+      status === "saving" ||
+      driveSaveDebounced.pending())
   ) {
     event.preventDefault();
     event.returnValue =
@@ -284,18 +285,15 @@ const handler = (event: BeforeUnloadEvent) => {
 };
 ```
 
-Note: `driveSaveDebounced` is captured in the `useEffect` closure; since it's a stable `useMemo`
-reference it doesn't need to be in the deps array.
+Note: `driveSaveDebounced` is captured in the `useEffect` closure; since it's a stable `useMemo` reference it doesn't need to be in the deps array.
 
 ---
 
 ### H6 — Notify on silent file recreation (`App.tsx`)
 
-When `FILE_NOT_FOUND` triggers silent auto-recovery (create new file), surface a message so the
-user knows their original file is gone.
+When `FILE_NOT_FOUND` triggers silent auto-recovery (create new file), surface a message so the user knows their original file is gone.
 
-Use a `notifyRef` pattern to safely call `setErrorMessage` from inside the stable `useMemo`
-debounce closure without adding it to the deps array:
+Use a `notifyRef` pattern to safely call `setErrorMessage` from inside the stable `useMemo` debounce closure without adding it to the deps array:
 
 ```ts
 const notifyRef = useRef<(msg: string) => void>(() => {});

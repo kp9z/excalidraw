@@ -63,7 +63,7 @@ vi.mock("@excalidraw/excalidraw/index", () => {
   }: {
     children: React.ReactNode;
     [k: string]: unknown;
-  }) => <a>{children}</a>;
+  }) => <button type="button">{children}</button>;
   MainMenu.Group = ({
     children,
   }: {

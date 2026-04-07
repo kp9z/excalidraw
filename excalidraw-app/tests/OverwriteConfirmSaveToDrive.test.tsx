@@ -77,7 +77,9 @@ vi.mock(
 
 vi.mock("../data/googleAuth", () => ({
   GoogleAuthService: {
-    getStoredAuth: vi.fn().mockReturnValue({ token: "tok", expiresAt: 9999999999 }),
+    getStoredAuth: vi
+      .fn()
+      .mockReturnValue({ token: "tok", expiresAt: 9999999999 }),
     isTokenExpired: vi.fn().mockReturnValue(false),
     signIn: vi.fn().mockResolvedValue(undefined),
   },
@@ -89,33 +91,28 @@ vi.mock("../data/googleDrive", () => ({
   },
 }));
 
-// ── Wrapper simulating App.tsx conditional rendering ─────────────────────────
-
-function ConditionalSaveToDrive({ driveBackedFile }: { driveBackedFile: { fileId: string; fileName: string } | null }) {
-  const { SaveToDrive } = require("../components/OverwriteConfirmSaveToDrive");
-  return (
-    <div>
-      {driveBackedFile === null && <SaveToDrive />}
-    </div>
-  );
-}
-
 describe("3.2 — SaveToDrive conditional rendering in OverwriteConfirmDialog", () => {
   beforeEach(() => {
     vi.clearAllMocks();
   });
 
   it("renders SaveToDrive action when driveBackedFile is null", async () => {
-    const { SaveToDrive } = await import("../components/OverwriteConfirmSaveToDrive");
+    const { SaveToDrive } = await import(
+      "../components/OverwriteConfirmSaveToDrive"
+    );
     render(
       <div>
-        {null === null && <SaveToDrive />}
+        <SaveToDrive />
       </div>,
     );
 
     expect(screen.getByTestId("save-to-drive-action")).toBeInTheDocument();
-    expect(screen.getByText("overwriteConfirm.action.saveToDrive.title")).toBeInTheDocument();
-    expect(screen.getByText("overwriteConfirm.action.saveToDrive.description")).toBeInTheDocument();
+    expect(
+      screen.getByText("overwriteConfirm.action.saveToDrive.title"),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText("overwriteConfirm.action.saveToDrive.description"),
+    ).toBeInTheDocument();
   });
 
   it("does NOT render SaveToDrive when driveBackedFile is non-null", () => {
@@ -126,6 +123,8 @@ describe("3.2 — SaveToDrive conditional rendering in OverwriteConfirmDialog", 
       </div>,
     );
 
-    expect(screen.queryByTestId("save-to-drive-action")).not.toBeInTheDocument();
+    expect(
+      screen.queryByTestId("save-to-drive-action"),
+    ).not.toBeInTheDocument();
   });
 });

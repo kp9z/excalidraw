@@ -123,7 +123,10 @@ describe("H2 — singleton refresh promise", () => {
     // store an expired token + refresh token
     localStorage.setItem(STORAGE_KEYS.GDRIVE_ACCESS_TOKEN, "old-token");
     localStorage.setItem(STORAGE_KEYS.GDRIVE_REFRESH_TOKEN, "refresh-tok");
-    localStorage.setItem(STORAGE_KEYS.GDRIVE_TOKEN_EXPIRY, String(Date.now() - 1000));
+    localStorage.setItem(
+      STORAGE_KEYS.GDRIVE_TOKEN_EXPIRY,
+      String(Date.now() - 1000),
+    );
     localStorage.setItem(STORAGE_KEYS.GDRIVE_EMAIL, "user@test.com");
   });
 

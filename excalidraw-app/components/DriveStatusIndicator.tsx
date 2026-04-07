@@ -12,7 +12,7 @@ import { GoogleDriveManager } from "../data/googleDrive";
 import type { DriveSyncStatus } from "../app-jotai";
 
 const STATUS_LABELS: Record<DriveSyncStatus, string> = {
-  idle: "",
+  idle: "Drive",
   saving: "Saving to Drive…",
   saved: "Saved to Drive ✓",
   "out-of-sync": "Out of sync with Drive",
@@ -41,7 +41,7 @@ export const DriveStatusIndicator: React.FC<Props> = ({ getContent }) => {
     }
   };
 
-  if (!driveFile || status === "idle") {
+  if (!driveFile) {
     return null;
   }
 
@@ -56,9 +56,6 @@ export const DriveStatusIndicator: React.FC<Props> = ({ getContent }) => {
         gap: 8,
         fontSize: 12,
         padding: "4px 10px",
-        borderRadius: 6,
-        background: "var(--color-surface-high)",
-        border: "1px solid var(--color-border-outline-variant)",
         zIndex: 10,
       }}
     >
@@ -67,8 +64,6 @@ export const DriveStatusIndicator: React.FC<Props> = ({ getContent }) => {
           color:
             status === "out-of-sync"
               ? "var(--color-warning)"
-              : status === "saved"
-              ? "var(--color-success)"
               : "var(--color-muted)",
         }}
       >

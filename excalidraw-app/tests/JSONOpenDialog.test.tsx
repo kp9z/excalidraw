@@ -1,6 +1,12 @@
 import React from "react";
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { render, screen, fireEvent, act, waitFor } from "@testing-library/react";
+import {
+  render,
+  screen,
+  fireEvent,
+  act,
+  waitFor,
+} from "@testing-library/react";
 
 // localStorage mock
 const localStorageMock = (() => {
@@ -32,8 +38,12 @@ let mockSyncStatus: string = "idle";
 
 const mockAppJotaiStore = {
   get: vi.fn().mockImplementation((atom: symbol) => {
-    if (atom === driveBackedFileAtom) return mockDriveBackedFile;
-    if (atom === driveSyncStatusAtom) return mockSyncStatus;
+    if (atom === driveBackedFileAtom) {
+      return mockDriveBackedFile;
+    }
+    if (atom === driveSyncStatusAtom) {
+      return mockSyncStatus;
+    }
     return null;
   }),
   set: vi.fn(),
@@ -48,7 +58,10 @@ vi.mock("../app-jotai", () => ({
 // ── Excalidraw component mocks ───────────────────────────────────────────────
 const mockUpdateScene = vi.fn();
 const mockAddFiles = vi.fn();
-const mockExcalidrawAPI = { updateScene: mockUpdateScene, addFiles: mockAddFiles };
+const mockExcalidrawAPI = {
+  updateScene: mockUpdateScene,
+  addFiles: mockAddFiles,
+};
 
 vi.mock("@excalidraw/excalidraw/components/App", () => ({
   useExcalidrawSetAppState: vi.fn(() => vi.fn()),
@@ -82,7 +95,9 @@ vi.mock(
 // ── Google Auth mock ─────────────────────────────────────────────────────────
 vi.mock("../data/googleAuth", () => ({
   GoogleAuthService: {
-    getStoredAuth: vi.fn().mockReturnValue({ token: "tok", expiresAt: 9999999999 }),
+    getStoredAuth: vi
+      .fn()
+      .mockReturnValue({ token: "tok", expiresAt: 9999999999 }),
     isTokenExpired: vi.fn().mockReturnValue(false),
     signIn: vi.fn().mockResolvedValue(undefined),
   },
@@ -99,7 +114,11 @@ vi.mock("@excalidraw/excalidraw/components/Card", () => ({
 
 vi.mock("@excalidraw/excalidraw/components/ToolButton", () => ({
   ToolButton: ({ onClick, "aria-label": ariaLabel, title, disabled }: any) => (
-    <button onClick={onClick} disabled={disabled} aria-label={ariaLabel || title}>
+    <button
+      onClick={onClick}
+      disabled={disabled}
+      aria-label={ariaLabel || title}
+    >
       {ariaLabel || title}
     </button>
   ),
@@ -145,9 +164,7 @@ vi.mock("../components/DriveFilePicker", () => ({
 async function renderDialogAndShowPicker() {
   capturedOnContentLoaded = null;
   const { JSONOpenDialog } = await import("../components/JSONOpenDialog");
-  render(
-    <JSONOpenDialog cancelDriveSave={vi.fn()} />,
-  );
+  render(<JSONOpenDialog cancelDriveSave={vi.fn()} />);
 
   // Click "Open from Drive" button to set showDrivePicker=true
   const driveBtn = screen.getByLabelText("openDialog.drive_button");
@@ -166,11 +183,18 @@ const TEST_DRIVE_FILE = { fileId: "f1", fileName: "file.excalidraw" };
 describe("handleDriveContentLoaded — branch: saved (no modal)", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    mockDriveBackedFile = { fileId: "existing", fileName: "existing.excalidraw" };
+    mockDriveBackedFile = {
+      fileId: "existing",
+      fileName: "existing.excalidraw",
+    };
     mockSyncStatus = "saved";
     mockAppJotaiStore.get.mockImplementation((atom: symbol) => {
-      if (atom === driveBackedFileAtom) return mockDriveBackedFile;
-      if (atom === driveSyncStatusAtom) return mockSyncStatus;
+      if (atom === driveBackedFileAtom) {
+        return mockDriveBackedFile;
+      }
+      if (atom === driveSyncStatusAtom) {
+        return mockSyncStatus;
+      }
       return null;
     });
   });
@@ -190,11 +214,18 @@ describe("handleDriveContentLoaded — branch: saved (no modal)", () => {
 describe("handleDriveContentLoaded — branch: saving→saved (wait then load)", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    mockDriveBackedFile = { fileId: "existing", fileName: "existing.excalidraw" };
+    mockDriveBackedFile = {
+      fileId: "existing",
+      fileName: "existing.excalidraw",
+    };
     mockSyncStatus = "saving";
     mockAppJotaiStore.get.mockImplementation((atom: symbol) => {
-      if (atom === driveBackedFileAtom) return mockDriveBackedFile;
-      if (atom === driveSyncStatusAtom) return mockSyncStatus;
+      if (atom === driveBackedFileAtom) {
+        return mockDriveBackedFile;
+      }
+      if (atom === driveSyncStatusAtom) {
+        return mockSyncStatus;
+      }
       return null;
     });
   });
@@ -215,8 +246,12 @@ describe("handleDriveContentLoaded — branch: saving→saved (wait then load)",
     // After 100ms poll, transition to "saved"
     mockSyncStatus = "saved";
     mockAppJotaiStore.get.mockImplementation((atom: symbol) => {
-      if (atom === driveBackedFileAtom) return mockDriveBackedFile;
-      if (atom === driveSyncStatusAtom) return mockSyncStatus;
+      if (atom === driveBackedFileAtom) {
+        return mockDriveBackedFile;
+      }
+      if (atom === driveSyncStatusAtom) {
+        return mockSyncStatus;
+      }
       return null;
     });
 
@@ -236,11 +271,18 @@ describe("handleDriveContentLoaded — branch: saving→saved (wait then load)",
 describe("handleDriveContentLoaded — branch: out-of-sync (modal with note)", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    mockDriveBackedFile = { fileId: "existing", fileName: "existing.excalidraw" };
+    mockDriveBackedFile = {
+      fileId: "existing",
+      fileName: "existing.excalidraw",
+    };
     mockSyncStatus = "out-of-sync";
     mockAppJotaiStore.get.mockImplementation((atom: symbol) => {
-      if (atom === driveBackedFileAtom) return mockDriveBackedFile;
-      if (atom === driveSyncStatusAtom) return mockSyncStatus;
+      if (atom === driveBackedFileAtom) {
+        return mockDriveBackedFile;
+      }
+      if (atom === driveSyncStatusAtom) {
+        return mockSyncStatus;
+      }
       return null;
     });
     mockOpenConfirmModal.mockResolvedValue(true);
@@ -278,8 +320,12 @@ describe("handleDriveContentLoaded — branch: null driveBackedFile (original mo
     mockDriveBackedFile = null;
     mockSyncStatus = "idle";
     mockAppJotaiStore.get.mockImplementation((atom: symbol) => {
-      if (atom === driveBackedFileAtom) return mockDriveBackedFile;
-      if (atom === driveSyncStatusAtom) return mockSyncStatus;
+      if (atom === driveBackedFileAtom) {
+        return mockDriveBackedFile;
+      }
+      if (atom === driveSyncStatusAtom) {
+        return mockSyncStatus;
+      }
       return null;
     });
     mockOpenConfirmModal.mockResolvedValue(true);

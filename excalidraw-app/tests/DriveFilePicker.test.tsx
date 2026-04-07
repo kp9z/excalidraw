@@ -7,9 +7,15 @@ const localStorageMock = (() => {
   let store: Record<string, string> = {};
   return {
     getItem: (key: string) => store[key] ?? null,
-    setItem: (key: string, value: string) => { store[key] = String(value); },
-    removeItem: (key: string) => { delete store[key]; },
-    clear: () => { store = {}; },
+    setItem: (key: string, value: string) => {
+      store[key] = String(value);
+    },
+    removeItem: (key: string) => {
+      delete store[key];
+    },
+    clear: () => {
+      store = {};
+    },
   };
 })();
 Object.defineProperty(globalThis, "localStorage", {
@@ -26,19 +32,24 @@ vi.mock("../app-jotai", () => ({
 vi.mock("../data/googleDrive", () => ({
   GoogleDriveManager: {
     listFiles: vi.fn().mockResolvedValue([
-      { id: "f1", name: "diagram.excalidraw", modifiedTime: "2026-04-01T00:00:00Z" },
+      {
+        id: "f1",
+        name: "diagram.excalidraw",
+        modifiedTime: "2026-04-01T00:00:00Z",
+      },
     ]),
     loadFile: vi.fn(),
   },
 }));
 
-
-async function renderPicker(overrides: {
-  onContentLoaded?: ReturnType<typeof vi.fn>;
-  onClose?: ReturnType<typeof vi.fn>;
-  onError?: ReturnType<typeof vi.fn>;
-  cancelDriveSave?: ReturnType<typeof vi.fn>;
-} = {}) {
+async function renderPicker(
+  overrides: {
+    onContentLoaded?: ReturnType<typeof vi.fn>;
+    onClose?: ReturnType<typeof vi.fn>;
+    onError?: ReturnType<typeof vi.fn>;
+    cancelDriveSave?: ReturnType<typeof vi.fn>;
+  } = {},
+) {
   const { DriveFilePicker } = await import("../components/DriveFilePicker");
   const { GoogleDriveManager } = await import("../data/googleDrive");
   const props = {
