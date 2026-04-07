@@ -1,7 +1,15 @@
 import React from "react";
-import { useAtomValue, driveBackedFileAtom, driveLastContentAtom, driveSyncStatusAtom, appJotaiStore } from "../app-jotai";
-import type { DriveSyncStatus } from "../app-jotai";
+
+import {
+  useAtomValue,
+  driveBackedFileAtom,
+  driveSyncStatusAtom,
+  appJotaiStore,
+} from "../app-jotai";
+
 import { GoogleDriveManager } from "../data/googleDrive";
+
+import type { DriveSyncStatus } from "../app-jotai";
 
 const STATUS_LABELS: Record<DriveSyncStatus, string> = {
   idle: "",
@@ -10,20 +18,22 @@ const STATUS_LABELS: Record<DriveSyncStatus, string> = {
   "out-of-sync": "Out of sync with Drive",
 };
 
-export const DriveStatusIndicator: React.FC = () => {
+type Props = {
+  getContent: () => string;
+};
+
+export const DriveStatusIndicator: React.FC<Props> = ({ getContent }) => {
   const driveFile = useAtomValue(driveBackedFileAtom);
   const status = useAtomValue(driveSyncStatusAtom);
 
   const handleRetry = async () => {
     const file = appJotaiStore.get(driveBackedFileAtom);
-    if (!file) return;
+    if (!file) {
+      return;
+    }
     appJotaiStore.set(driveSyncStatusAtom, "saving");
     try {
-      const content = appJotaiStore.get(driveLastContentAtom);
-      if (!content) {
-        appJotaiStore.set(driveSyncStatusAtom, "out-of-sync");
-        return;
-      }
+      const content = getContent(); // C1: serialize live scene, not stale atom
       await GoogleDriveManager.updateFile(file.fileId, content);
       appJotaiStore.set(driveSyncStatusAtom, "saved");
     } catch {
@@ -58,8 +68,8 @@ export const DriveStatusIndicator: React.FC = () => {
             status === "out-of-sync"
               ? "var(--color-warning)"
               : status === "saved"
-                ? "var(--color-success)"
-                : "var(--color-muted)",
+              ? "var(--color-success)"
+              : "var(--color-muted)",
         }}
       >
         {STATUS_LABELS[status]}

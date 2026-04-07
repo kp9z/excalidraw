@@ -970,6 +970,18 @@ const ExcalidrawWrapper = () => {
     [setShareDialogState],
   );
 
+  const getContent = useCallback((): string => {
+    if (!excalidrawAPI) {
+      return "";
+    }
+    return serializeAsJSON(
+      excalidrawAPI.getSceneElementsIncludingDeleted(),
+      excalidrawAPI.getAppState(),
+      excalidrawAPI.getFiles(),
+      "local",
+    );
+  }, [excalidrawAPI]);
+
   // ---------------------------------------------------------------------------
   // onExport — intercepts file save to wait for pending image loads
   // ---------------------------------------------------------------------------
@@ -1260,7 +1272,7 @@ const ExcalidrawWrapper = () => {
           </ErrorDialog>
         )}
 
-        <DriveStatusIndicator />
+        <DriveStatusIndicator getContent={getContent} />
 
         <JSONOpenDialog cancelDriveSave={driveSaveDebounced.cancel} />
 
