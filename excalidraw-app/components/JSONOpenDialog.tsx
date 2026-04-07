@@ -133,10 +133,14 @@ export const JSONOpenDialog: React.FC<Props> = ({ cancelDriveSave }) => {
       return;
     }
 
-    if (data.files && Object.keys(data.files).length > 0) {
-      excalidrawAPI?.addFiles(Object.values(data.files));
+    if (!excalidrawAPI) {
+      setDriveError("Editor is not ready. Please try again.");
+      return;
     }
-    excalidrawAPI?.updateScene({
+    if (data.files && Object.keys(data.files).length > 0) {
+      excalidrawAPI.addFiles(Object.values(data.files));
+    }
+    excalidrawAPI.updateScene({
       elements: data.elements,
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       appState: data.appState as any,

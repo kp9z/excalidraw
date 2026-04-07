@@ -126,17 +126,16 @@ describe("C2 — DriveFilePicker does not set atoms directly", () => {
 
   it("does not call appJotaiStore.set when a file is picked", async () => {
     const { appJotaiStore } = await import("../app-jotai");
-    const { GoogleDriveManager } = await renderPicker({});
+    const onContentLoaded = vi.fn().mockResolvedValue(undefined);
+    const { GoogleDriveManager } = await renderPicker({ onContentLoaded });
     (GoogleDriveManager.loadFile as any).mockResolvedValue(
       '{"type":"excalidraw","elements":[]}',
     );
 
     fireEvent.click(screen.getByText("diagram.excalidraw"));
 
-    await waitFor(() =>
-      expect(
-        (vi.mocked(appJotaiStore).set as any).mock.calls.length,
-      ).toBe(0),
-    );
+    // Wait for the pick flow to complete before checking atom calls
+    await waitFor(() => expect(onContentLoaded).toHaveBeenCalled());
+    expect((vi.mocked(appJotaiStore).set as any).mock.calls.length).toBe(0);
   });
 });
