@@ -19,6 +19,12 @@ import { loadFromBlob } from "@excalidraw/excalidraw/data/blob";
 
 import type { UIAppState } from "@excalidraw/excalidraw/types";
 
+import {
+  appJotaiStore,
+  driveBackedFileAtom,
+  driveSyncStatusAtom,
+} from "../app-jotai";
+
 import { GoogleAuthService } from "../data/googleAuth";
 
 import { DriveFilePicker } from "./DriveFilePicker";
@@ -98,7 +104,7 @@ export const JSONOpenDialog: React.FC<Props> = ({ cancelDriveSave }) => {
 
   const handleDriveContentLoaded = async (
     content: string,
-    _driveFile?: { fileId: string; fileName: string },
+    driveFile: { fileId: string; fileName: string },
   ) => {
     let data: Awaited<ReturnType<typeof loadFromBlob>>;
     try {
@@ -136,6 +142,10 @@ export const JSONOpenDialog: React.FC<Props> = ({ cancelDriveSave }) => {
       appState: data.appState as any,
       captureUpdate: CaptureUpdateAction.IMMEDIATELY,
     });
+
+    // C2: set atoms only after scene update succeeds
+    appJotaiStore.set(driveBackedFileAtom, driveFile);
+    appJotaiStore.set(driveSyncStatusAtom, "saved");
   };
 
   if (appState.openDialog?.name !== "openScene") {

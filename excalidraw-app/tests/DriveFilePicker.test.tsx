@@ -17,6 +17,12 @@ Object.defineProperty(globalThis, "localStorage", {
   writable: true,
 });
 
+vi.mock("../app-jotai", () => ({
+  driveBackedFileAtom: Symbol("driveBackedFileAtom"),
+  driveSyncStatusAtom: Symbol("driveSyncStatusAtom"),
+  appJotaiStore: { set: vi.fn(), get: vi.fn() },
+}));
+
 vi.mock("../data/googleDrive", () => ({
   GoogleDriveManager: {
     listFiles: vi.fn().mockResolvedValue([
@@ -111,6 +117,26 @@ describe("C4 — JSON validation on load", () => {
         fileId: "f1",
         fileName: "diagram.excalidraw",
       }),
+    );
+  });
+});
+
+describe("C2 — DriveFilePicker does not set atoms directly", () => {
+  beforeEach(() => vi.clearAllMocks());
+
+  it("does not call appJotaiStore.set when a file is picked", async () => {
+    const { appJotaiStore } = await import("../app-jotai");
+    const { GoogleDriveManager } = await renderPicker({});
+    (GoogleDriveManager.loadFile as any).mockResolvedValue(
+      '{"type":"excalidraw","elements":[]}',
+    );
+
+    fireEvent.click(screen.getByText("diagram.excalidraw"));
+
+    await waitFor(() =>
+      expect(
+        (vi.mocked(appJotaiStore).set as any).mock.calls.length,
+      ).toBe(0),
     );
   });
 });
