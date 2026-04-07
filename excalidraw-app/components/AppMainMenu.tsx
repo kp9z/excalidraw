@@ -12,7 +12,11 @@ import type { Theme } from "@excalidraw/element/types";
 
 import { LanguageList } from "../app-language/LanguageList";
 import { isExcalidrawPlusSignedUser, STORAGE_KEYS } from "../app_constants";
-import { appJotaiStore, driveBackedFileAtom, driveSyncStatusAtom } from "../app-jotai";
+import {
+  appJotaiStore,
+  driveBackedFileAtom,
+  driveSyncStatusAtom,
+} from "../app-jotai";
 import { GoogleAuthService } from "../data/googleAuth";
 
 import { saveDebugState } from "./DebugCanvas";
@@ -24,10 +28,12 @@ export const AppMainMenu: React.FC<{
   theme: Theme | "system";
   setTheme: (theme: Theme | "system") => void;
   refresh: () => void;
+  cancelDriveSave: () => void;
 }> = React.memo((props) => {
   const storedAuth = GoogleAuthService.getStoredAuth();
 
   const handleSignOut = useCallback(() => {
+    props.cancelDriveSave(); // H4: cancel before mutating any state
     GoogleAuthService.signOut();
     appJotaiStore.set(driveBackedFileAtom, null);
     appJotaiStore.set(driveSyncStatusAtom, "idle");
@@ -103,7 +109,13 @@ export const AppMainMenu: React.FC<{
         <>
           <MainMenu.Separator />
           <MainMenu.ItemCustom>
-            <div style={{ padding: "4px 12px", fontSize: 12, color: "var(--color-muted)" }}>
+            <div
+              style={{
+                padding: "4px 12px",
+                fontSize: 12,
+                color: "var(--color-muted)",
+              }}
+            >
               {storedAuth.email}
             </div>
           </MainMenu.ItemCustom>

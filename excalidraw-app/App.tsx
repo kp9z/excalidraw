@@ -1197,6 +1197,7 @@ const ExcalidrawWrapper = () => {
           theme={appTheme}
           setTheme={(theme) => setAppTheme(theme)}
           refresh={() => forceRefresh((prev) => !prev)}
+          cancelDriveSave={() => driveSaveDebounced.cancel()}
         />
         <AppWelcomeScreen
           onCollabDialogOpen={onCollabDialogOpen}
