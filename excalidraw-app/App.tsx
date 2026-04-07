@@ -774,6 +774,8 @@ const ExcalidrawWrapper = () => {
     };
   }, [excalidrawAPI]);
 
+  const driveSavePendingRef = useRef(false);
+
   const driveSaveDebounced = useMemo(
     () =>
       debounce(
@@ -782,6 +784,7 @@ const ExcalidrawWrapper = () => {
           appState: AppState,
           files: BinaryFiles,
         ) => {
+          driveSavePendingRef.current = false; // H1: debounce fired, no longer pending
           const driveFile = appJotaiStore.get(driveBackedFileAtom);
           if (!driveFile) {
             return;
@@ -819,7 +822,10 @@ const ExcalidrawWrapper = () => {
   );
 
   useEffect(() => {
-    return () => driveSaveDebounced.cancel();
+    return () => {
+      driveSavePendingRef.current = false;
+      driveSaveDebounced.cancel();
+    };
   }, [driveSaveDebounced]);
 
   useEffect(() => {
@@ -838,7 +844,14 @@ const ExcalidrawWrapper = () => {
 
   useEffect(() => {
     const handler = (event: BeforeUnloadEvent) => {
-      if (appJotaiStore.get(driveSyncStatusAtom) === "out-of-sync") {
+      const status = appJotaiStore.get(driveSyncStatusAtom);
+      const hasDriveFile = !!appJotaiStore.get(driveBackedFileAtom);
+      if (
+        hasDriveFile &&
+        (status === "out-of-sync" ||
+          status === "saving" ||
+          driveSavePendingRef.current)
+      ) {
         event.preventDefault();
         event.returnValue =
           "Your drawing hasn't synced to Google Drive. Changes are saved locally.";
@@ -890,6 +903,7 @@ const ExcalidrawWrapper = () => {
     }
 
     if (appJotaiStore.get(driveBackedFileAtom)) {
+      driveSavePendingRef.current = true; // H1: track pending state
       driveSaveDebounced(elements, appState, files);
     }
 
