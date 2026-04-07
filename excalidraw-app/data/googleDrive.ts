@@ -2,6 +2,9 @@ import { GoogleAuthService } from "./googleAuth";
 
 const DRIVE_FILES_URL = "https://www.googleapis.com/drive/v3/files";
 const DRIVE_UPLOAD_URL = "https://www.googleapis.com/upload/drive/v3/files";
+const EXCALIDRAW_FOLDER_NAME = "Excalidraw";
+
+let _folderIdCache: string | null = null;
 
 async function driveRequest(
   url: string,
@@ -41,8 +44,46 @@ export type DriveFile = {
 };
 
 export const GoogleDriveManager = {
+  clearFolderCache(): void {
+    _folderIdCache = null;
+  },
+
+  async getOrCreateFolder(): Promise<string> {
+    if (_folderIdCache) {
+      return _folderIdCache;
+    }
+    const params = new URLSearchParams({
+      q: `name = '${EXCALIDRAW_FOLDER_NAME}' and mimeType = 'application/vnd.google-apps.folder' and trashed = false`,
+      fields: "files(id)",
+    });
+    const listRes = await driveRequest(`${DRIVE_FILES_URL}?${params}`);
+    if (!listRes.ok) {
+      throw new Error(`Drive folder search failed: ${listRes.status}`);
+    }
+    const listData = await listRes.json();
+    if (listData.files?.length > 0) {
+      _folderIdCache = listData.files[0].id as string;
+      return _folderIdCache!;
+    }
+    const createRes = await driveRequest(DRIVE_FILES_URL, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        name: EXCALIDRAW_FOLDER_NAME,
+        mimeType: "application/vnd.google-apps.folder",
+      }),
+    });
+    if (!createRes.ok) {
+      throw new Error(`Drive folder create failed: ${createRes.status}`);
+    }
+    const folderData = await createRes.json();
+    _folderIdCache = folderData.id as string;
+    return _folderIdCache!;
+  },
+
   async createFile(fileName: string, content: string): Promise<string> {
-    const metadata = JSON.stringify({ name: fileName, parents: ["appDataFolder"] });
+    const folderId = await this.getOrCreateFolder();
+    const metadata = JSON.stringify({ name: fileName, parents: [folderId] });
     const form = new FormData();
     form.append("metadata", new Blob([metadata], { type: "application/json" }));
     form.append("file", new Blob([content], { type: "application/json" }));
@@ -90,10 +131,10 @@ export const GoogleDriveManager = {
   },
 
   async listFiles(): Promise<DriveFile[]> {
+    const folderId = await this.getOrCreateFolder();
     const params = new URLSearchParams({
-      spaces: "appDataFolder",
+      q: `'${folderId}' in parents and name contains '.excalidraw' and trashed = false`,
       fields: "files(id,name,modifiedTime)",
-      q: "name contains '.excalidraw'",
       orderBy: "modifiedTime desc",
     });
     const res = await driveRequest(`${DRIVE_FILES_URL}?${params}`);

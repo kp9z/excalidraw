@@ -52,7 +52,7 @@ yarn vitest run packages/excalidraw/tests/App.test.tsx
 ### Key Config Files
 
 | File | Purpose |
-|------|---------|
+| --- | --- |
 | `package.json` | Yarn workspaces definition, root scripts |
 | `vitest.config.mts` | Test setup — packages aliased to `src/` so no build step needed in dev |
 | `tsconfig.json` | Root TypeScript config |
@@ -78,8 +78,8 @@ Plain `{x, y}` objects are banned. Instead, coordinates use branded types:
 ```typescript
 // GlobalPoint and LocalPoint are both [number, number] tuples at runtime,
 // but TypeScript treats them as different types — you can't mix them up.
-type GlobalPoint = [x: number, y: number] & { readonly _brand: "globalPoint" }
-type LocalPoint  = [x: number, y: number] & { readonly _brand: "localPoint" }
+type GlobalPoint = [x: number, y: number] & { readonly _brand: "globalPoint" };
+type LocalPoint = [x: number, y: number] & { readonly _brand: "localPoint" };
 ```
 
 `GlobalPoint` = world/canvas space. `LocalPoint` = local to a transformed element.
@@ -106,13 +106,13 @@ Always import geometry from `@excalidraw/math` — never construct raw `[x, y]` 
 
 ```typescript
 // WRONG — direct mutation bypasses versioning
-element.x = 100
+element.x = 100;
 
 // RIGHT — use mutateElement; it bumps version + triggers re-render
-mutateElement(element, { x: 100 })
+mutateElement(element, { x: 100 });
 
 // Or create a new element from an existing one:
-const updated = newElementWith(element, { x: 100 })
+const updated = newElementWith(element, { x: 100 });
 ```
 
 ### How They Connect
@@ -133,11 +133,11 @@ Elements (Stage 2) are built from the type primitives (Stage 1). `GlobalPoint` c
 
 ### Key Concept: AppState vs Elements
 
-| AppState | Elements array |
-|----------|---------------|
+| AppState                            | Elements array                  |
+| ----------------------------------- | ------------------------------- |
 | Editor UI state (tool, zoom, theme) | The actual shapes on the canvas |
-| Ephemeral / session state | Persisted to file |
-| One object, re-created on update | Array of immutable snapshots |
+| Ephemeral / session state           | Persisted to file               |
+| One object, re-created on update    | Array of immutable snapshots    |
 
 Both are updated together as a pair. An `ActionResult` can return changes to either or both.
 
@@ -215,6 +215,7 @@ Rendering (Stage 5) reads elements (Stage 2) and AppState (Stage 3) as inputs �
 ### Files to Read
 
 1. **`packages/excalidraw/components/App.tsx`** — 407 KB, do NOT read top-to-bottom. Instead:
+
    - Search for `onPointerDown` — trace how a mouse click starts element creation
    - Search for `executeAction` — find where actions are dispatched
    - Look at `componentDidUpdate` / effects to see when rendering is triggered
@@ -271,7 +272,7 @@ Start with: the `Delta` class and `ElementsDelta.calculate()`.
 ## Quick Reference: Critical Files
 
 | File | What it is |
-|------|-----------|
+| --- | --- |
 | `packages/math/src/types.ts` | Branded coordinate types |
 | `packages/common/src/constants.ts` | TOOL_TYPE, ARROW_TYPE, THEME, etc. |
 | `packages/element/src/types.ts` | ExcalidrawElement union + base type |

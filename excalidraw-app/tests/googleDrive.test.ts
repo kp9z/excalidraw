@@ -30,18 +30,32 @@ vi.mock("../data/googleAuth", () => ({
 }));
 
 describe("GoogleDriveManager.createFile", () => {
-  beforeEach(() => vi.resetAllMocks());
+  beforeEach(() => {
+    vi.resetAllMocks();
+    // Reset folder cache so each test starts fresh
+    import("../data/googleDrive").then(({ GoogleDriveManager }) =>
+      GoogleDriveManager.clearFolderCache(),
+    );
+  });
   afterEach(() => vi.unstubAllGlobals());
 
   it("POSTs multipart form data and returns the new file ID", async () => {
     const { GoogleDriveManager } = await import("../data/googleDrive");
+    GoogleDriveManager.clearFolderCache();
 
     vi.stubGlobal(
       "fetch",
-      vi.fn().mockResolvedValueOnce({
-        ok: true,
-        json: async () => ({ id: "file-abc-123" }),
-      }),
+      vi.fn()
+        // getOrCreateFolder: search returns existing folder
+        .mockResolvedValueOnce({
+          ok: true,
+          json: async () => ({ files: [{ id: "folder-xyz" }] }),
+        })
+        // createFile: upload
+        .mockResolvedValueOnce({
+          ok: true,
+          json: async () => ({ id: "file-abc-123" }),
+        }),
     );
 
     const id = await GoogleDriveManager.createFile(
@@ -50,10 +64,10 @@ describe("GoogleDriveManager.createFile", () => {
     );
     expect(id).toBe("file-abc-123");
 
-    const [url, options] = (fetch as any).mock.calls[0];
-    expect(url).toContain("upload/drive/v3/files");
-    expect(options.method).toBe("POST");
-    expect(options.headers.Authorization).toBe("Bearer mock-token");
+    const [uploadUrl, uploadOptions] = (fetch as any).mock.calls[1];
+    expect(uploadUrl).toContain("upload/drive/v3/files");
+    expect(uploadOptions.method).toBe("POST");
+    expect(uploadOptions.headers.Authorization).toBe("Bearer mock-token");
   });
 });
 
@@ -110,8 +124,9 @@ describe("GoogleDriveManager.listFiles", () => {
   beforeEach(() => vi.resetAllMocks());
   afterEach(() => vi.unstubAllGlobals());
 
-  it("returns list of excalidraw files from appDataFolder", async () => {
+  it("returns list of excalidraw files from the Excalidraw folder", async () => {
     const { GoogleDriveManager } = await import("../data/googleDrive");
+    GoogleDriveManager.clearFolderCache();
 
     const mockFiles = [
       {
@@ -123,17 +138,25 @@ describe("GoogleDriveManager.listFiles", () => {
 
     vi.stubGlobal(
       "fetch",
-      vi.fn().mockResolvedValueOnce({
-        ok: true,
-        json: async () => ({ files: mockFiles }),
-      }),
+      vi.fn()
+        // getOrCreateFolder: search returns existing folder
+        .mockResolvedValueOnce({
+          ok: true,
+          json: async () => ({ files: [{ id: "folder-xyz" }] }),
+        })
+        // listFiles query
+        .mockResolvedValueOnce({
+          ok: true,
+          json: async () => ({ files: mockFiles }),
+        }),
     );
 
     const files = await GoogleDriveManager.listFiles();
     expect(files).toEqual(mockFiles);
 
-    const [url] = (fetch as any).mock.calls[0];
-    expect(url).toContain("spaces=appDataFolder");
+    const [listUrl] = (fetch as any).mock.calls[1];
+    expect(listUrl).toContain("folder-xyz");
+    expect(listUrl).not.toContain("appDataFolder");
   });
 });
 

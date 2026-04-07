@@ -13,7 +13,7 @@
 ## File Map
 
 | File | Action | Responsibility |
-|------|--------|----------------|
+| --- | --- | --- |
 | `excalidraw-app/data/googleAuth.ts` | Create | PKCE OAuth: sign-in popup, token exchange, refresh, sign-out |
 | `excalidraw-app/data/googleDrive.ts` | Create | Drive REST API: create, update, load, list files |
 | `excalidraw-app/components/JSONOpenDialog.tsx` | Create | "Open" card modal (mirrors JSONExportDialog) |
@@ -35,6 +35,7 @@
 ## Task 1: Drive constants and Jotai atoms
 
 **Files:**
+
 - Modify: `excalidraw-app/app_constants.ts`
 - Modify: `excalidraw-app/app-jotai.ts`
 
@@ -77,8 +78,13 @@ function loadDriveBackedFile(): DriveBackedFile | null {
   }
 }
 
-export const driveBackedFileAtom = atom<DriveBackedFile | null>(loadDriveBackedFile());
-export const driveAuthAtom = atom<{ accessToken: string; email: string } | null>(null);
+export const driveBackedFileAtom = atom<DriveBackedFile | null>(
+  loadDriveBackedFile(),
+);
+export const driveAuthAtom = atom<{
+  accessToken: string;
+  email: string;
+} | null>(null);
 export const driveSyncStatusAtom = atom<DriveSyncStatus>("idle");
 ```
 
@@ -102,6 +108,7 @@ git commit -m "feat(drive): add Drive atoms and storage constants"
 ## Task 2: GoogleAuthService
 
 **Files:**
+
 - Create: `excalidraw-app/data/googleAuth.ts`
 - Create: `excalidraw-app/tests/googleAuth.test.ts`
 
@@ -122,7 +129,9 @@ describe("PKCE helpers", () => {
   });
 
   it("generates a SHA-256 code challenge from the verifier", async () => {
-    const { generateCodeChallenge, generateCodeVerifier } = await import("../data/googleAuth");
+    const { generateCodeChallenge, generateCodeVerifier } = await import(
+      "../data/googleAuth"
+    );
     const verifier = await generateCodeVerifier();
     const challenge = await generateCodeChallenge(verifier);
     expect(challenge).toMatch(/^[A-Za-z0-9\-_]+$/);
@@ -251,7 +260,11 @@ export const GoogleAuthService = {
     return id;
   },
 
-  getStoredAuth(): { accessToken: string; email: string; expiresAt: number } | null {
+  getStoredAuth(): {
+    accessToken: string;
+    email: string;
+    expiresAt: number;
+  } | null {
     const accessToken = localStorage.getItem("gdrive-access-token");
     const email = localStorage.getItem("gdrive-email");
     const expiresAt = localStorage.getItem("gdrive-token-expiry");
@@ -437,7 +450,10 @@ export const GoogleAuthService = {
     if (!code) {
       return;
     }
-    window.opener.postMessage({ type: "gdrive-auth-code", code }, window.location.origin);
+    window.opener.postMessage(
+      { type: "gdrive-auth-code", code },
+      window.location.origin,
+    );
     window.close();
   },
 };
@@ -463,6 +479,7 @@ git commit -m "feat(drive): add GoogleAuthService with PKCE OAuth"
 ## Task 3: GoogleDriveManager
 
 **Files:**
+
 - Create: `excalidraw-app/data/googleDrive.ts`
 - Create: `excalidraw-app/tests/googleDrive.test.ts`
 
@@ -494,7 +511,10 @@ describe("GoogleDriveManager.createFile", () => {
       }),
     );
 
-    const id = await GoogleDriveManager.createFile("test.excalidraw", '{"elements":[]}');
+    const id = await GoogleDriveManager.createFile(
+      "test.excalidraw",
+      '{"elements":[]}',
+    );
     expect(id).toBe("file-abc-123");
 
     const [url, options] = (fetch as any).mock.calls[0];
@@ -510,10 +530,7 @@ describe("GoogleDriveManager.updateFile", () => {
   it("PATCHes the file content", async () => {
     const { GoogleDriveManager } = await import("../data/googleDrive");
 
-    vi.stubGlobal(
-      "fetch",
-      vi.fn().mockResolvedValueOnce({ ok: true }),
-    );
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValueOnce({ ok: true }));
 
     await GoogleDriveManager.updateFile("file-abc-123", '{"elements":[1]}');
     const [url, options] = (fetch as any).mock.calls[0];
@@ -529,9 +546,9 @@ describe("GoogleDriveManager.updateFile", () => {
       vi.fn().mockResolvedValueOnce({ ok: false, status: 404 }),
     );
 
-    await expect(
-      GoogleDriveManager.updateFile("gone", "data"),
-    ).rejects.toThrow("FILE_NOT_FOUND");
+    await expect(GoogleDriveManager.updateFile("gone", "data")).rejects.toThrow(
+      "FILE_NOT_FOUND",
+    );
   });
 });
 
@@ -561,7 +578,11 @@ describe("GoogleDriveManager.listFiles", () => {
     const { GoogleDriveManager } = await import("../data/googleDrive");
 
     const mockFiles = [
-      { id: "f1", name: "diagram.excalidraw", modifiedTime: "2026-04-01T00:00:00Z" },
+      {
+        id: "f1",
+        name: "diagram.excalidraw",
+        modifiedTime: "2026-04-01T00:00:00Z",
+      },
     ];
 
     vi.stubGlobal(
@@ -624,7 +645,10 @@ export type DriveFile = {
 
 export const GoogleDriveManager = {
   async createFile(fileName: string, content: string): Promise<string> {
-    const metadata = JSON.stringify({ name: fileName, parents: ["appDataFolder"] });
+    const metadata = JSON.stringify({
+      name: fileName,
+      parents: ["appDataFolder"],
+    });
     const form = new FormData();
     form.append("metadata", new Blob([metadata], { type: "application/json" }));
     form.append("file", new Blob([content], { type: "application/json" }));
@@ -703,6 +727,7 @@ git commit -m "feat(drive): add GoogleDriveManager (REST API v3)"
 ## Task 4: Drive save routing in onChange
 
 **Files:**
+
 - Modify: `excalidraw-app/App.tsx`
 
 This task wires the Drive save into the existing auto-save loop. It also adds the OAuth callback handler (for the popup redirect) and the `beforeunload` warning.
@@ -833,7 +858,10 @@ useEffect(() => {
   return appJotaiStore.sub(driveBackedFileAtom, () => {
     const val = appJotaiStore.get(driveBackedFileAtom);
     if (val) {
-      localStorage.setItem(STORAGE_KEYS.GDRIVE_BACKED_FILE, JSON.stringify(val));
+      localStorage.setItem(
+        STORAGE_KEYS.GDRIVE_BACKED_FILE,
+        JSON.stringify(val),
+      );
     } else {
       localStorage.removeItem(STORAGE_KEYS.GDRIVE_BACKED_FILE);
     }
@@ -877,6 +905,7 @@ git commit -m "feat(drive): route auto-save to Drive when file is Drive-backed"
 ## Task 5: DriveStatusIndicator component
 
 **Files:**
+
 - Create: `excalidraw-app/components/DriveStatusIndicator.tsx`
 - Modify: `excalidraw-app/App.tsx`
 
@@ -884,7 +913,12 @@ git commit -m "feat(drive): route auto-save to Drive when file is Drive-backed"
 
 ```typescript
 import React from "react";
-import { useAtomValue, driveBackedFileAtom, driveSyncStatusAtom, appJotaiStore } from "../app-jotai";
+import {
+  useAtomValue,
+  driveBackedFileAtom,
+  driveSyncStatusAtom,
+  appJotaiStore,
+} from "../app-jotai";
 import { GoogleDriveManager } from "../data/googleDrive";
 
 export const DriveStatusIndicator: React.FC = () => {
@@ -943,8 +977,8 @@ export const DriveStatusIndicator: React.FC = () => {
             status === "out-of-sync"
               ? "var(--color-warning)"
               : status === "saved"
-                ? "var(--color-success)"
-                : "var(--color-text-muted)",
+              ? "var(--color-success)"
+              : "var(--color-text-muted)",
         }}
       >
         {label[status]}
@@ -979,7 +1013,7 @@ Inside the JSX return of `App.tsx`, add `<DriveStatusIndicator />` alongside the
 import { DriveStatusIndicator } from "./components/DriveStatusIndicator";
 
 // Inside the return, alongside <ErrorDialog />, <OverwriteConfirmDialog />, etc.:
-<DriveStatusIndicator />
+<DriveStatusIndicator />;
 ```
 
 - [ ] **Step 3: Typecheck**
@@ -1000,6 +1034,7 @@ git commit -m "feat(drive): add DriveStatusIndicator canvas pill"
 ## Task 6: Open dialog with Drive option
 
 **Files:**
+
 - Modify: `packages/excalidraw/types.ts`
 - Create: `excalidraw-app/components/DriveFilePicker.tsx`
 - Create: `excalidraw-app/components/JSONOpenDialog.tsx`
@@ -1010,6 +1045,7 @@ git commit -m "feat(drive): add DriveStatusIndicator canvas pill"
 - [ ] **Step 1: Add `"openScene"` to the `openDialog` type in `packages/excalidraw/types.ts`**
 
 Find:
+
 ```typescript
   openDialog:
     | null
@@ -1017,6 +1053,7 @@ Find:
 ```
 
 Change to:
+
 ```typescript
   openDialog:
     | null
@@ -1026,6 +1063,7 @@ Change to:
 - [ ] **Step 2: Add i18n strings to `packages/excalidraw/locales/en.json`**
 
 Add to the `"buttons"` section:
+
 ```json
 "openScene": "Open",
 "openFromDrive": "Open from Google Drive",
@@ -1033,6 +1071,7 @@ Add to the `"buttons"` section:
 ```
 
 Add a new `"openDialog"` section:
+
 ```json
 "openDialog": {
   "file_title": "Open file",
@@ -1128,7 +1167,11 @@ export const DriveFilePicker: React.FC<Props> = ({
         STORAGE_KEYS.GDRIVE_BACKED_FILE,
         JSON.stringify(driveFile),
       );
-      onFileLoaded(parsed.elements ?? [], parsed.appState ?? {}, parsed.files ?? {});
+      onFileLoaded(
+        parsed.elements ?? [],
+        parsed.appState ?? {},
+        parsed.files ?? {},
+      );
       onClose();
     } catch (err: any) {
       onError(err.message);
@@ -1138,7 +1181,11 @@ export const DriveFilePicker: React.FC<Props> = ({
   };
 
   if (loading) {
-    return <p style={{ padding: 16, color: "var(--color-text-muted)" }}>Loading your Drive files…</p>;
+    return (
+      <p style={{ padding: 16, color: "var(--color-text-muted)" }}>
+        Loading your Drive files…
+      </p>
+    );
   }
 
   if (files.length === 0) {
@@ -1169,7 +1216,13 @@ export const DriveFilePicker: React.FC<Props> = ({
             }}
           >
             <strong>{file.name}</strong>
-            <span style={{ marginLeft: 8, color: "var(--color-text-muted)", fontSize: 11 }}>
+            <span
+              style={{
+                marginLeft: 8,
+                color: "var(--color-text-muted)",
+                fontSize: 11,
+              }}
+            >
               {new Date(file.modifiedTime).toLocaleDateString()}
             </span>
           </button>
@@ -1207,7 +1260,11 @@ const DriveIcon = (
 type Props = {
   appState: UIAppState;
   setAppState: React.Component<any, UIAppState>["setState"];
-  onLoadScene: (elements: OrderedExcalidrawElement[], appState: Partial<UIAppState>, files: BinaryFiles) => void;
+  onLoadScene: (
+    elements: OrderedExcalidrawElement[],
+    appState: Partial<UIAppState>,
+    files: BinaryFiles,
+  ) => void;
   onOpenFile: () => void; // triggers native file picker (calls actionLoadScene)
 };
 
@@ -1258,7 +1315,13 @@ export const JSONOpenDialog: React.FC<Props> = ({
       ) : (
         <div className="ExportDialog ExportDialog--json">
           {driveError && (
-            <p style={{ color: "var(--color-error)", padding: "0 16px 8px", fontSize: 13 }}>
+            <p
+              style={{
+                color: "var(--color-error)",
+                padding: "0 16px 8px",
+                fontSize: 13,
+              }}
+            >
               {driveError}
             </p>
           )}
@@ -1273,13 +1336,18 @@ export const JSONOpenDialog: React.FC<Props> = ({
                 title={t("openDialog.file_button")}
                 aria-label={t("openDialog.file_button")}
                 showAriaLabel={true}
-                onClick={() => { handleClose(); onOpenFile(); }}
+                onClick={() => {
+                  handleClose();
+                  onOpenFile();
+                }}
               />
             </Card>
             <Card color="indigo">
               <div className="Card-icon">{DriveIcon}</div>
               <h2>{t("openDialog.drive_title")}</h2>
-              <div className="Card-details">{t("openDialog.drive_details")}</div>
+              <div className="Card-details">
+                {t("openDialog.drive_details")}
+              </div>
               <ToolButton
                 className="Card-button"
                 type="button"
@@ -1318,8 +1386,10 @@ import { JSONOpenDialog } from "./components/JSONOpenDialog";
       captureUpdate: CaptureUpdateAction.IMMEDIATELY,
     });
   }}
-  onOpenFile={() => excalidrawAPI && actionManager.executeAction(actionLoadScene)}
-/>
+  onOpenFile={() =>
+    excalidrawAPI && actionManager.executeAction(actionLoadScene)
+  }
+/>;
 ```
 
 - [ ] **Step 7: Typecheck**
@@ -1347,6 +1417,7 @@ git commit -m "feat(drive): add Open dialog with Google Drive option"
 ## Task 7: Save to Drive card in Save to… dialog
 
 **Files:**
+
 - Modify: `excalidraw-app/App.tsx`
 - Modify: `packages/excalidraw/locales/en.json`
 
@@ -1472,7 +1543,11 @@ Add the missing import at the top of `App.tsx`:
 import { Card } from "@excalidraw/excalidraw/components/Card";
 import { ToolButton } from "@excalidraw/excalidraw/components/ToolButton";
 import { serializeAsJSON } from "@excalidraw/excalidraw/data/json";
-import { driveBackedFileAtom, driveSyncStatusAtom, type DriveBackedFile } from "./app-jotai";
+import {
+  driveBackedFileAtom,
+  driveSyncStatusAtom,
+  type DriveBackedFile,
+} from "./app-jotai";
 import { GoogleAuthService } from "./data/googleAuth";
 import { GoogleDriveManager } from "./data/googleDrive";
 ```
@@ -1497,6 +1572,7 @@ git commit -m "feat(drive): add Save to Google Drive card in Save to… dialog"
 ## Task 8: Account section in main menu
 
 **Files:**
+
 - Modify: `excalidraw-app/components/AppMainMenu.tsx`
 
 - [ ] **Step 1: Update `AppMainMenu.tsx`**
@@ -1517,7 +1593,11 @@ import { LanguageList } from "../app-language/LanguageList";
 import { isExcalidrawPlusSignedUser } from "../app_constants";
 import { saveDebugState } from "./DebugCanvas";
 import { GoogleAuthService } from "../data/googleAuth";
-import { driveBackedFileAtom, driveAuthAtom, appJotaiStore } from "../app-jotai";
+import {
+  driveBackedFileAtom,
+  driveAuthAtom,
+  appJotaiStore,
+} from "../app-jotai";
 import { useAtomValue } from "../app-jotai";
 import { STORAGE_KEYS } from "../app_constants";
 
@@ -1557,7 +1637,9 @@ export const AppMainMenu: React.FC<{
       <MainMenu.Separator />
       <MainMenu.ItemLink
         icon={ExcalLogo}
-        href={`${import.meta.env.VITE_APP_PLUS_LP}/plus?utm_source=excalidraw&utm_medium=app&utm_content=hamburger`}
+        href={`${
+          import.meta.env.VITE_APP_PLUS_LP
+        }/plus?utm_source=excalidraw&utm_medium=app&utm_content=hamburger`}
         className=""
       >
         Excalidraw+
@@ -1565,7 +1647,9 @@ export const AppMainMenu: React.FC<{
       <MainMenu.DefaultItems.Socials />
       <MainMenu.ItemLink
         icon={loginIcon}
-        href={`${import.meta.env.VITE_APP_PLUS_APP}${isExcalidrawPlusSignedUser ? "" : "/sign-up"}?utm_source=signin&utm_medium=app&utm_content=hamburger`}
+        href={`${import.meta.env.VITE_APP_PLUS_APP}${
+          isExcalidrawPlusSignedUser ? "" : "/sign-up"
+        }?utm_source=signin&utm_medium=app&utm_content=hamburger`}
         className="highlighted"
       >
         {isExcalidrawPlusSignedUser ? "Sign in" : "Sign up"}
@@ -1602,7 +1686,13 @@ export const AppMainMenu: React.FC<{
         <>
           <MainMenu.Separator />
           <MainMenu.ItemCustom>
-            <div style={{ padding: "4px 12px", fontSize: 12, color: "var(--color-text-muted)" }}>
+            <div
+              style={{
+                padding: "4px 12px",
+                fontSize: 12,
+                color: "var(--color-text-muted)",
+              }}
+            >
               {storedAuth.email}
             </div>
           </MainMenu.ItemCustom>
@@ -1644,6 +1734,7 @@ yarn start
 - [ ] **Step 2: Set your Google Client ID**
 
 Add to `excalidraw-app/.env.development`:
+
 ```
 VITE_APP_GOOGLE_CLIENT_ID=your-client-id-here
 ```
@@ -1693,6 +1784,7 @@ Expected: all existing tests pass, new Drive tests pass.
 ## Task 10: Dockerfile and Cloud Run deployment
 
 **Files:**
+
 - Create: `Dockerfile`
 - Create: `.dockerignore`
 
@@ -1804,6 +1896,7 @@ Note the service URL from the output (e.g. `https://excalidraw-xxxxx-uc.a.run.ap
 - [ ] **Step 8: Add Cloud Run URL as OAuth redirect URI**
 
 In Google Cloud Console → APIs & Services → Credentials → your OAuth Client ID:
+
 - Add `https://excalidraw-xxxxx-uc.a.run.app` to **Authorised redirect URIs**
 - Save
 

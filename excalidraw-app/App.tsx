@@ -393,7 +393,8 @@ const SaveToDriveCard: React.FC<{
   name: string;
   onSuccess: () => void;
   onError: (msg: string) => void;
-}> = ({ elements, appState, files, name, onSuccess, onError }) => {
+  cancelDriveSave: () => void;
+}> = ({ elements, appState, files, name, onSuccess, onError, cancelDriveSave }) => {
   const [saving, setSaving] = useState(false);
   const [fileName, setFileName] = useState(name || "Untitled");
 
@@ -404,6 +405,9 @@ const SaveToDriveCard: React.FC<{
       if (!stored || GoogleAuthService.isTokenExpired()) {
         await GoogleAuthService.signIn();
       }
+      // Cancel any pending auto-save before creating a new file, so the
+      // debounce cannot fire between file creation and the atom update.
+      cancelDriveSave();
       const content = serializeAsJSON(elements, appState, files, "local");
       const fileId = await GoogleDriveManager.createFile(
         `${fileName || "Untitled"}.excalidraw`,
@@ -834,6 +838,16 @@ const ExcalidrawWrapper = () => {
     };
   }, [driveSaveDebounced]);
 
+  // Disconnect the canvas from Drive and clear the pending save so that
+  // auto-save cannot write post-reset content back into the old file.
+  const handleClearCanvas = useCallback(() => {
+    driveSaveDebounced.cancel();
+    driveSavePendingRef.current = false;
+    appJotaiStore.set(driveBackedFileAtom, null);
+    appJotaiStore.set(driveSyncStatusAtom, "idle");
+    excalidrawAPI?.resetScene();
+  }, [driveSaveDebounced, excalidrawAPI]);
+
   useEffect(() => {
     return appJotaiStore.sub(driveBackedFileAtom, () => {
       const val = appJotaiStore.get(driveBackedFileAtom);
@@ -1165,6 +1179,7 @@ const ExcalidrawWrapper = () => {
                               appState: { errorMessage: msg },
                             })
                           }
+                          cancelDriveSave={() => driveSaveDebounced.cancel()}
                         />
                       </>
                     );
@@ -1218,6 +1233,7 @@ const ExcalidrawWrapper = () => {
           setTheme={(theme) => setAppTheme(theme)}
           refresh={() => forceRefresh((prev) => !prev)}
           cancelDriveSave={() => driveSaveDebounced.cancel()}
+          onClearCanvas={handleClearCanvas}
         />
         <AppWelcomeScreen
           onCollabDialogOpen={onCollabDialogOpen}

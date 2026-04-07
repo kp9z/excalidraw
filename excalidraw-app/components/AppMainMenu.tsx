@@ -18,6 +18,7 @@ import {
   driveSyncStatusAtom,
 } from "../app-jotai";
 import { GoogleAuthService } from "../data/googleAuth";
+import { GoogleDriveManager } from "../data/googleDrive";
 
 import { saveDebugState } from "./DebugCanvas";
 
@@ -29,12 +30,14 @@ export const AppMainMenu: React.FC<{
   setTheme: (theme: Theme | "system") => void;
   refresh: () => void;
   cancelDriveSave: () => void;
+  onClearCanvas: () => void;
 }> = React.memo((props) => {
   const storedAuth = GoogleAuthService.getStoredAuth();
 
   const handleSignOut = useCallback(() => {
     props.cancelDriveSave(); // H4: cancel before mutating any state
     GoogleAuthService.signOut();
+    GoogleDriveManager.clearFolderCache();
     appJotaiStore.set(driveBackedFileAtom, null);
     appJotaiStore.set(driveSyncStatusAtom, "idle");
     localStorage.removeItem(STORAGE_KEYS.GDRIVE_BACKED_FILE);
@@ -56,7 +59,19 @@ export const AppMainMenu: React.FC<{
       <MainMenu.DefaultItems.CommandPalette className="highlighted" />
       <MainMenu.DefaultItems.SearchMenu />
       <MainMenu.DefaultItems.Help />
-      <MainMenu.DefaultItems.ClearCanvas />
+      <MainMenu.Item
+        onSelect={() => {
+          if (
+            window.confirm(
+              "This will clear the canvas. Your drawing will remain saved in Drive.\n\nClear canvas?",
+            )
+          ) {
+            props.onClearCanvas();
+          }
+        }}
+      >
+        Clear canvas
+      </MainMenu.Item>
       <MainMenu.Separator />
       <MainMenu.ItemLink
         icon={ExcalLogo}

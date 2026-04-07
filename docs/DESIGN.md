@@ -10,7 +10,7 @@ This product looks like a whiteboard photo, not a software product. Every design
 
 Shapes are rendered via [Rough.js](https://roughjs.com/) — a library that introduces controlled randomness into lines and fills. No two instances of the same shape look identical. This mimics the natural variation of a human hand and is non-negotiable. Any shape, line, or fill that looks "too clean" is a regression.
 
-The aesthetic communicates a single thing before any content is read: *this is a draft, not a deliverable.* That signal lowers the psychological barrier to contribute, edit, and discard.
+The aesthetic communicates a single thing before any content is read: _this is a draft, not a deliverable._ That signal lowers the psychological barrier to contribute, edit, and discard.
 
 ---
 
@@ -19,12 +19,13 @@ The aesthetic communicates a single thing before any content is read: *this is a
 Three font families, each with a clear role:
 
 | Font | Role | Tone |
-|---|---|---|
+| --- | --- | --- |
 | **Excalifont** (replaces Virgil) | Default handwriting | Informal, sketchy, human |
 | **Cascadia** | Code / monospace | Technical, structured |
 | **Helvetica** | Normal / sans-serif | Neutral, readable |
 
 **Rules:**
+
 - Excalifont is the identity font. It must remain the default.
 - Font choices are intentionally limited. Adding more options adds decision fatigue without adding value to a sketch.
 - Text should never look typeset. If it does, switch to Helvetica and ask why.
@@ -36,12 +37,14 @@ Three font families, each with a clear role:
 Excalidraw's color palette is deliberately small and muted — not a full design system palette.
 
 **Principles:**
+
 - Colors communicate grouping and hierarchy, not brand or polish
 - Stroke and fill are independent — a shape can have color without fill, or fill without a visible stroke
 - Transparency (alpha) is supported via hex; this allows layering without adding new UI controls
 - Dark mode inverts the canvas background, not the element colors — elements stay true to what the user set
 
 **What colors are NOT for:**
+
 - Brand expression
 - Emotional tone
 - Decorative use
@@ -66,6 +69,7 @@ Shapes are rendered with configurable roughness. The defaults are tuned to feel 
 The toolbar and panels are minimal by design. They recede so the canvas can be primary.
 
 **Principles:**
+
 - The canvas is the product. The UI is overhead.
 - Controls appear contextually — the properties panel only shows what is relevant to the selected element
 - No persistent sidebars that consume canvas real estate by default
@@ -73,6 +77,7 @@ The toolbar and panels are minimal by design. They recede so the canvas can be p
 - New UI surface requires strong justification. Every panel, modal, and button is a cost.
 
 **What the UI should never do:**
+
 - Compete with the canvas visually
 - Require clicks to reach primary drawing actions
 - Surface storage, account, or file management in the canvas chrome (those belong in menus)

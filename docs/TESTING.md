@@ -7,6 +7,7 @@ This document explains the different ways tests are run in the Excalidraw monore
 All tests use **[Vitest](https://vitest.dev/)** with a `jsdom` environment (browser-like DOM simulation). Tests run from the monorepo root — individual packages do not have their own test scripts.
 
 Supporting libraries:
+
 - `@testing-library/react` — component rendering and querying
 - `vitest-canvas-mock` — mocks the Canvas API for rendering tests
 - `fake-indexeddb` — mocks IndexedDB for storage tests
@@ -14,19 +15,19 @@ Supporting libraries:
 
 ## Test Commands
 
-| Command | What it does |
-|---|---|
-| `yarn test` | Alias for `yarn test:app` |
-| `yarn test:app` | Run all Vitest tests once |
-| `yarn test:update` | Run all tests and update snapshots |
-| `yarn test:coverage` | Run tests with V8 coverage report |
-| `yarn test:coverage:watch` | Coverage in watch mode |
-| `yarn test:ui` | Open the Vitest UI with coverage |
-| `yarn test:typecheck` | TypeScript type checking (`tsc`) |
-| `yarn test:code` | ESLint (zero warnings allowed) |
-| `yarn test:other` | Prettier format check |
-| `yarn test:all` | typecheck + lint + format + app tests |
-| `yarn fix` | Auto-fix lint and formatting issues |
+| Command                    | What it does                          |
+| -------------------------- | ------------------------------------- |
+| `yarn test`                | Alias for `yarn test:app`             |
+| `yarn test:app`            | Run all Vitest tests once             |
+| `yarn test:update`         | Run all tests and update snapshots    |
+| `yarn test:coverage`       | Run tests with V8 coverage report     |
+| `yarn test:coverage:watch` | Coverage in watch mode                |
+| `yarn test:ui`             | Open the Vitest UI with coverage      |
+| `yarn test:typecheck`      | TypeScript type checking (`tsc`)      |
+| `yarn test:code`           | ESLint (zero warnings allowed)        |
+| `yarn test:other`          | Prettier format check                 |
+| `yarn test:all`            | typecheck + lint + format + app tests |
+| `yarn fix`                 | Auto-fix lint and formatting issues   |
 
 ### Running a single test file
 
@@ -131,12 +132,14 @@ Pre-built element and diagram definitions for reuse across tests.
 ## Configuration
 
 **`vitest.config.mts`** — root Vitest config:
+
 - All `@excalidraw/*` package imports resolve directly to their `src/` directories (no build needed during development)
 - `setupFiles: ["./setupTests.ts"]` — global test environment setup
 - `globals: true` — `describe`, `it`, `expect` are available without imports
 - Coverage thresholds: 60% lines/statements, 63% functions, 70% branches
 
 **`setupTests.ts`** — global setup run before every test file:
+
 - Loads `vitest-canvas-mock` for Canvas API mocking
 - Polyfills `matchMedia`, `FontFace`, `setPointerCapture`
 - Sets up `fake-indexeddb` for IndexedDB
@@ -147,7 +150,7 @@ Pre-built element and diagram definitions for reuse across tests.
 Three GitHub Actions workflows run on every PR:
 
 | Workflow | Trigger | Runs |
-|---|---|---|
+| --- | --- | --- |
 | `lint.yml` | Pull request | TypeScript, ESLint, Prettier |
 | `test-coverage-pr.yml` | Pull request | Vitest with coverage; posts report to PR |
 | `test.yml` | Push to master | `yarn test:app` |

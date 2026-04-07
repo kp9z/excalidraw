@@ -16,8 +16,7 @@ They are not making final deliverables. They are thinking out loud, visually.
 
 **Speed of thought to canvas.**
 
-Not beauty. Not persistence. Not feature completeness.
-The moment between "I have an idea" and "I can show you" should be as close to zero as possible.
+Not beauty. Not persistence. Not feature completeness. The moment between "I have an idea" and "I can show you" should be as close to zero as possible.
 
 ---
 
@@ -36,13 +35,14 @@ The moment between "I have an idea" and "I can show you" should be as close to z
 
 If a proposed feature requires auth, a network call, a new UI surface, or a third-party dependency in the core — the default answer is no. It may belong in a plugin, a fork, or Excalidraw+. It does not belong here.
 
-The tiebreaker: *would this exist on a physical whiteboard?* If not, justify the exception explicitly.
+The tiebreaker: _would this exist on a physical whiteboard?_ If not, justify the exception explicitly.
 
 ---
 
 ## What "Done" Looks Like
 
 A feature is done when:
+
 - It works fully offline
 - A first-time user can discover and use it without documentation
 - It does not add a decision the user has to make before drawing
