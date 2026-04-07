@@ -119,6 +119,7 @@ import {
 import { TopErrorBoundary } from "./components/TopErrorBoundary";
 import { DriveStatusIndicator } from "./components/DriveStatusIndicator";
 import { JSONOpenDialog } from "./components/JSONOpenDialog";
+import { SaveToDrive } from "./components/OverwriteConfirmSaveToDrive";
 
 import {
   exportToBackend,
@@ -999,6 +1000,8 @@ const ExcalidrawWrapper = () => {
 
   const localStorageQuotaExceeded = useAtomValue(localStorageQuotaExceededAtom);
 
+  const driveBackedFile = useAtomValue(driveBackedFileAtom);
+
   const onCollabDialogOpen = useCallback(
     () => setShareDialogState({ isOpen: true, type: "collaborationOnly" }),
     [setShareDialogState],
@@ -1242,6 +1245,7 @@ const ExcalidrawWrapper = () => {
         <OverwriteConfirmDialog>
           <OverwriteConfirmDialog.Actions.ExportToImage />
           <OverwriteConfirmDialog.Actions.SaveToDisk />
+          {driveBackedFile === null && <SaveToDrive />}
           {excalidrawAPI && (
             <OverwriteConfirmDialog.Action
               title={t("overwriteConfirm.action.excalidrawPlus.title")}

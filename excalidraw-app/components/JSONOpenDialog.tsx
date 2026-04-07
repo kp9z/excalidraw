@@ -115,22 +115,66 @@ export const JSONOpenDialog: React.FC<Props> = ({ cancelDriveSave }) => {
       return;
     }
 
-    if (
-      elements.length > 0 &&
-      !(await openConfirmModal({
-        title: t("overwriteConfirm.modal.loadFromFile.title"),
-        actionLabel: t("overwriteConfirm.modal.loadFromFile.button"),
-        color: "warning",
-        description: (
+    // 2.1 Read drive state immediately after successful parse
+    const currentDriveBackedFile = appJotaiStore.get(driveBackedFileAtom);
+    let syncStatus = appJotaiStore.get(driveSyncStatusAtom);
+
+    // 2.2 Wait for an in-flight save to resolve (poll every 100ms, cap 15s)
+    if (syncStatus === "saving") {
+      const timeout = 15_000;
+      const interval = 100;
+      let elapsed = 0;
+      await new Promise<void>((resolve) => {
+        const poll = setInterval(() => {
+          elapsed += interval;
+          const s = appJotaiStore.get(driveSyncStatusAtom);
+          if (s !== "saving" || elapsed >= timeout) {
+            clearInterval(poll);
+            resolve();
+          }
+        }, interval);
+      });
+      syncStatus = appJotaiStore.get(driveSyncStatusAtom);
+      if (syncStatus === "saving") {
+        // timed out — treat as out-of-sync
+        syncStatus = "out-of-sync";
+      }
+    }
+
+    // 2.3 Skip modal when Drive has the latest content
+    if (currentDriveBackedFile !== null && syncStatus === "saved") {
+      // Fall through to scene update below — no modal needed
+    } else if (elements.length > 0) {
+      // 2.4 Modified warning for out-of-sync; 2.5 original warning when no Drive backing
+      const description =
+        syncStatus === "out-of-sync" ? (
+          <>
+            <strong>Your last changes couldn&apos;t be saved to Drive.</strong>
+            {" "}
+            <Trans
+              i18nKey="overwriteConfirm.modal.loadFromFile.description"
+              bold={(text) => <strong>{text}</strong>}
+              br={() => <br />}
+            />
+          </>
+        ) : (
           <Trans
             i18nKey="overwriteConfirm.modal.loadFromFile.description"
             bold={(text) => <strong>{text}</strong>}
             br={() => <br />}
           />
-        ),
-      }))
-    ) {
-      return;
+        );
+
+      if (
+        !(await openConfirmModal({
+          title: t("overwriteConfirm.modal.loadFromFile.title"),
+          actionLabel: t("overwriteConfirm.modal.loadFromFile.button"),
+          color: "warning",
+          description,
+        }))
+      ) {
+        return;
+      }
     }
 
     if (!excalidrawAPI) {

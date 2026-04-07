@@ -626,6 +626,14 @@
         "title": "Excalidraw+",
         "button": "Export to Excalidraw+",
         "description": "Save the scene to your Excalidraw+ workspace."
+      },
+      "saveToDrive": {
+        "title": "Save to Drive",
+        "button": "Save to Drive",
+        "saving": "Saving to Drive…",
+        "description": "Save your drawing to Google Drive before switching files.",
+        "errorTimeout": "Save timed out. Check your connection and try again.",
+        "errorFailed": "Couldn't save to Drive. Please try again."
       }
     },
     "modal": {

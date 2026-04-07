@@ -9,10 +9,11 @@ let _folderIdCache: string | null = null;
 async function driveRequest(
   url: string,
   options: RequestInit = {},
+  timeoutMs = 15_000,
 ): Promise<Response> {
   const token = await GoogleAuthService.getAccessToken();
   const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 15_000);
+  const timeout = setTimeout(() => controller.abort(), timeoutMs);
   try {
     const res = await fetch(url, {
       ...options,
@@ -88,10 +89,11 @@ export const GoogleDriveManager = {
     form.append("metadata", new Blob([metadata], { type: "application/json" }));
     form.append("file", new Blob([content], { type: "application/json" }));
 
-    const res = await driveRequest(`${DRIVE_UPLOAD_URL}?uploadType=multipart`, {
-      method: "POST",
-      body: form,
-    });
+    const res = await driveRequest(
+      `${DRIVE_UPLOAD_URL}?uploadType=multipart`,
+      { method: "POST", body: form },
+      60_000,
+    );
     if (!res.ok) {
       throw new Error(`Drive create failed: ${res.status}`);
     }
